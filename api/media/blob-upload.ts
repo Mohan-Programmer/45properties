@@ -142,12 +142,29 @@ async function verifyAdminCaller(
   }
 }
 
+function resolveBlobToken(): string {
+  const direct =
+    process.env.BLOB_READ_WRITE_TOKEN?.trim() ||
+    process.env.BLOB_READ_WRITE_TOKEN_READ_WRITE_TOKEN?.trim();
+  if (direct) return direct;
+
+  for (const [key, value] of Object.entries(process.env)) {
+    if (key.endsWith('_READ_WRITE_TOKEN') && typeof value === 'string') {
+      const trimmed = value.trim();
+      if (trimmed.startsWith('vercel_blob_rw_')) {
+        return trimmed;
+      }
+    }
+  }
+  return '';
+}
+
 export default async function handler(
   req: VercelNodeReq,
   res: ServerResponse,
 ) {
   try {
-    const blobToken = process.env.BLOB_READ_WRITE_TOKEN?.trim();
+    const blobToken = resolveBlobToken();
     if (!blobToken) {
       sendJson(res, 503, {
         error:

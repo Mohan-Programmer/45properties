@@ -14,6 +14,23 @@ function sendJson(res: ServerResponse, status: number, payload: unknown) {
   res.end(JSON.stringify(payload));
 }
 
+function resolveBlobToken(): string {
+  const direct =
+    process.env.BLOB_READ_WRITE_TOKEN?.trim() ||
+    process.env.BLOB_READ_WRITE_TOKEN_READ_WRITE_TOKEN?.trim();
+  if (direct) return direct;
+
+  for (const [key, value] of Object.entries(process.env)) {
+    if (key.endsWith('_READ_WRITE_TOKEN') && typeof value === 'string') {
+      const trimmed = value.trim();
+      if (trimmed.startsWith('vercel_blob_rw_')) {
+        return trimmed;
+      }
+    }
+  }
+  return '';
+}
+
 export default async function handler(
   req: IncomingMessage,
   res: ServerResponse,
@@ -24,7 +41,7 @@ export default async function handler(
     return;
   }
 
-  const blobToken = process.env.BLOB_READ_WRITE_TOKEN?.trim();
+  const blobToken = resolveBlobToken();
   if (!blobToken) {
     sendJson(res, 503, {error: 'Vercel Blob storage is not configured.'});
     return;
