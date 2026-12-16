@@ -1,0 +1,460 @@
+{
+  "entities": {
+    "PropertyListing": {
+      "title": "PropertyListing",
+      "description": "A real estate listing in Salem managed by 45 Properties admins.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Public listing code such as FP-24100"
+        },
+        "slug": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 140,
+          "pattern": "^[a-z0-9\\-]+$",
+          "description": "URL-safe listing slug"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 140
+        },
+        "locality": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "address": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "type": {
+          "type": "string",
+          "enum": ["house", "apartment", "plot", "farm", "commercial"]
+        },
+        "purpose": {
+          "type": "string",
+          "enum": ["sale", "rent"]
+        },
+        "price": {
+          "type": "number",
+          "description": "Price in INR (or monthly rent). Null if price on request."
+        },
+        "area": {
+          "type": "number"
+        },
+        "areaUnit": {
+          "type": "string",
+          "enum": ["sq ft", "acres"]
+        },
+        "bhk": {
+          "type": "number"
+        },
+        "facing": {
+          "type": "string",
+          "enum": ["East", "West", "North", "South", "North-East", ""]
+        },
+        "approvals": {
+          "type": "array",
+          "description": "Up to 5 approval tags such as DTCP, RERA"
+        },
+        "featured": {
+          "type": "boolean"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "sold", "rented", "archived"]
+        },
+        "image": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 320
+        },
+        "galleryImages": {
+          "type": "array",
+          "description": "Up to 10 photo filenames or /uploads/... URLs"
+        },
+        "videoUrl": {
+          "type": "string",
+          "maxLength": 320,
+          "description": "Optional walkthrough video /uploads/... path"
+        },
+        "locationUrl": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Optional Google Maps location link"
+        },
+        "description": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 1200
+        },
+        "highlights": {
+          "type": "array",
+          "description": "Up to 8 concise property highlights"
+        },
+        "postedOn": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 24,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "slug",
+        "title",
+        "locality",
+        "address",
+        "type",
+        "purpose",
+        "area",
+        "areaUnit",
+        "approvals",
+        "featured",
+        "status",
+        "image",
+        "description",
+        "highlights",
+        "postedOn",
+        "updatedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SiteSettings": {
+      "title": "SiteSettings",
+      "description": "Public branding, hero copy, and office contact configuration editable by admins.",
+      "type": "object",
+      "properties": {
+        "heroEyebrow": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "heroHeadlinePrefix": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "heroHeadlineEmphasis": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "heroTamilTagline": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "heroDescription": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 320
+        },
+        "spotlightTitle": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "spotlightDescription": {
+          "type": "string",
+          "maxLength": 360
+        },
+        "spotlightPriceLabel": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "phoneDisplay": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 24
+        },
+        "phoneTel": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 24,
+          "pattern": "^\\+?[0-9]+$"
+        },
+        "whatsappNumber": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 20,
+          "pattern": "^[0-9]+$"
+        },
+        "officeAddress": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 120
+        },
+        "officeHours": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 60
+        },
+        "announcementBanner": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "heroEyebrow",
+        "heroHeadlinePrefix",
+        "heroHeadlineEmphasis",
+        "heroTamilTagline",
+        "heroDescription",
+        "spotlightTitle",
+        "spotlightDescription",
+        "spotlightPriceLabel",
+        "phoneDisplay",
+        "phoneTel",
+        "whatsappNumber",
+        "officeAddress",
+        "officeHours",
+        "announcementBanner",
+        "updatedBy",
+        "updatedAt"
+      ]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user's private profile (isolated from public reads).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "displayName", "photoURL", "phone", "createdAt", "updatedAt"]
+    },
+    "SavedProperty": {
+      "title": "SavedProperty",
+      "description": "A user's bookmarked listing stored in a private subcollection.",
+      "type": "object",
+      "properties": {
+        "propertyId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 140
+        },
+        "slug": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 140,
+          "pattern": "^[a-z0-9\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["propertyId", "userId", "title", "slug", "createdAt"]
+    },
+    "AdminRole": {
+      "title": "AdminRole",
+      "description": "Trusted admin role assignment document keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "addedBy": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "displayName", "addedBy", "createdAt"]
+    },
+    "VisitRequest": {
+      "title": "VisitRequest",
+      "description": "Site visit booking request created by a verified user and triaged by admins.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 16,
+          "pattern": "^[0-9+\\-\\s]{8,16}$"
+        },
+        "interest": {
+          "type": "string",
+          "enum": ["Houses", "Apartments", "Plots", "Farm land", "Commercial", "Rent / lease"]
+        },
+        "preferredDate": {
+          "type": "string",
+          "maxLength": 24
+        },
+        "language": {
+          "type": "string",
+          "enum": ["தமிழ்", "English"]
+        },
+        "propertyId": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "status": {
+          "type": "string",
+          "enum": ["new", "scheduled", "completed", "cancelled"]
+        },
+        "adminNote": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "name",
+        "phone",
+        "interest",
+        "preferredDate",
+        "language",
+        "propertyId",
+        "status",
+        "adminNote",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/properties/{propertyId}": {
+      "schema": { "$ref": "#/entities/PropertyListing" },
+      "description": "Public property catalog documents written strictly by verified admins."
+    },
+    "/siteSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/SiteSettings" },
+      "description": "Website branding and office configuration document ('public') writable only by admins."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user account profiles accessible only by the profile owner or admins."
+    },
+    "/users/{userId}/saved/{propertyId}": {
+      "schema": { "$ref": "#/entities/SavedProperty" },
+      "description": "Properties bookmarked by a signed-in user."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminRole" },
+      "description": "Trusted admin roster keyed by UID, plus a single-use _primary sentinel doc claimed by the site owner."
+    },
+    "/visitRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/VisitRequest" },
+      "description": "Site visit enquiries submitted by verified users and managed by admins."
+    }
+  }
+}

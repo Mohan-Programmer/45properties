@@ -1,0 +1,6 @@
+{
+  "name": "45 Properties Salem",
+  "description": "Buy, rent or sell houses, apartments, DTCP plots, farm land and commercial property across Salem with 45 Properties.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

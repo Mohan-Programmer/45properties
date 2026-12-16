@@ -1,0 +1,137 @@
+@import "tailwindcss";
+@import "maplibre-gl/dist/maplibre-gl.css";
+
+:root {
+  --font-body: "Outfit", ui-sans-serif, system-ui, sans-serif;
+  --font-heading: "Fraunces", Georgia, serif;
+  --font-tamil: "Noto Sans Tamil", "Outfit", sans-serif;
+  --content-width: 80rem;
+  --reading-width: 42rem;
+  --forest: #0b3d1c;
+  --forestdeep: #072812;
+  --leaf: #2f7d32;
+  --sprout: #a8d26b;
+  --sproutlight: #c6e59a;
+  --sage: #e6eedb;
+  --cream: #f7f6ef;
+  --ink: #17251a;
+  --background: #f7f6ef;
+  --foreground: #17251a;
+  --card: #fff;
+  --card-foreground: #17251a;
+  --popover: #fff;
+  --popover-foreground: #17251a;
+  --primary: #0b3d1c;
+  --primary-foreground: #f7f6ef;
+  --secondary: #e6eedb;
+  --secondary-foreground: #0b3d1c;
+  --muted: #eef2e6;
+  --muted-foreground: #56665a;
+  --accent: #a8d26b;
+  --accent-foreground: #072812;
+  --destructive: #b42318;
+  --destructive-foreground: #fff;
+  --border: #d9e2cf;
+  --input: #cfd9c3;
+  --ring: #2f7d32;
+  --radius: 0.75rem;
+}
+
+@theme inline {
+  --color-forest: var(--forest);
+  --color-forestdeep: var(--forestdeep);
+  --color-leaf: var(--leaf);
+  --color-sprout: var(--sprout);
+  --color-sproutlight: var(--sproutlight);
+  --color-sage: var(--sage);
+  --color-cream: var(--cream);
+  --color-ink: var(--ink);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-destructive: var(--destructive);
+  --font-sans: var(--font-body);
+  --font-display: var(--font-heading);
+  --font-tamil: var(--font-tamil);
+  --spacing-content: var(--content-width);
+  --container-content: var(--content-width);
+  --container-reading: var(--reading-width);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+.max-w-content {
+  max-width: var(--content-width);
+}
+
+.max-w-reading {
+  max-width: var(--reading-width);
+}
+
+.font-display {
+  font-family: var(--font-heading);
+}
+
+.font-tamil {
+  font-family: var(--font-tamil);
+}
+
+.grain {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");
+}
+
+.leaf-pattern {
+  background-image: radial-gradient(circle at 1px 1px, #a8d26b2e 1px, #0000 0);
+  background-size: 22px 22px;
+}
+
+@keyframes rise {
+  0% {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes floaty {
+  0%,
+  to {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+.fx-rise {
+  animation: 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both rise;
+}
+
+.fx-float {
+  animation: 6s ease-in-out infinite floaty;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fx-rise,
+  .fx-float {
+    animation: none;
+  }
+}
