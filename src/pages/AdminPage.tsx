@@ -133,6 +133,7 @@ export function AdminPage() {
   const [uploadingVideo, setUploadingVideo] = useState(false);
   const [videoProgress, setVideoProgress] = useState(0);
   const [mediaError, setMediaError] = useState('');
+  const [photoUrlDraft, setPhotoUrlDraft] = useState('');
   const [videoPreviewError, setVideoPreviewError] = useState(false);
   const [sessionUploads, setSessionUploads] = useState<string[]>([]);
   const [claimingAdmin, setClaimingAdmin] = useState(false);
@@ -232,6 +233,7 @@ export function AdminPage() {
     setUploadingVideo(false);
     setVideoProgress(0);
     setMediaError('');
+    setPhotoUrlDraft('');
     setVideoPreviewError(false);
     setSessionUploads([]);
   };
@@ -386,6 +388,44 @@ export function AdminPage() {
         galleryImages: remaining,
       };
     });
+  };
+
+  const handleAddPhotoUrl = () => {
+    if (!editingProperty) return;
+    const url = photoUrlDraft.trim();
+    if (!/^https?:\/\/.+/.test(url) || url.length > 320) {
+      setMediaError('Enter a valid https:// or http:// image URL (max 320 characters).');
+      return;
+    }
+    const existingGallery = getPropertyGallery(editingProperty);
+    if (existingGallery.length >= 10) {
+      setMediaError('Maximum of 10 photos per property reached.');
+      return;
+    }
+    setMediaError('');
+    setEditingProperty((prev) => {
+      if (!prev) return prev;
+      const isDefaultAsset = ALLOWED_PROPERTY_IMAGES.includes(
+        prev.image as (typeof ALLOWED_PROPERTY_IMAGES)[number],
+      );
+      const currentGallery = (prev.galleryImages ?? []).filter(Boolean);
+      const baseGallery =
+        currentGallery.length > 0
+          ? currentGallery
+          : !isDefaultAsset && prev.image
+            ? [prev.image]
+            : [];
+      const mergedGallery = Array.from(new Set([...baseGallery, url])).slice(
+        0,
+        10,
+      );
+      return {
+        ...prev,
+        image: isDefaultAsset ? url : prev.image,
+        galleryImages: mergedGallery,
+      };
+    });
+    setPhotoUrlDraft('');
   };
 
   const handleVideoFileSelected = async (
@@ -2028,6 +2068,24 @@ export function AdminPage() {
                     );
                   })}
                 </div>
+
+                <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border/70 pt-3">
+                  <input
+                    type="url"
+                    aria-label="Hosted image URL"
+                    value={photoUrlDraft}
+                    onChange={(e) => setPhotoUrlDraft(e.target.value)}
+                    placeholder="Or paste hosted photo URL (https://...)"
+                    className="h-10 min-w-[220px] flex-1 rounded-xl border border-input bg-cream px-3 text-xs focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleAddPhotoUrl}
+                    className="inline-flex h-10 items-center rounded-xl border border-border bg-cream px-3.5 text-xs font-semibold text-forest hover:bg-sage"
+                  >
+                    Add photo URL
+                  </button>
+                </div>
               </div>
 
               <div className="rounded-2xl border border-border bg-card p-4 sm:col-span-2">
@@ -2096,6 +2154,28 @@ export function AdminPage() {
                       className="mt-3 aspect-video w-full rounded-xl bg-forestdeep object-contain ring-1 ring-border"
                     />
                   ))}
+
+                <div className="mt-3">
+                  <input
+                    type="url"
+                    aria-label="Hosted video URL"
+                    maxLength={320}
+                    value={
+                      editingProperty.videoUrl?.startsWith('/uploads/') ||
+                      editingProperty.videoUrl?.startsWith('/api/media/view?')
+                        ? ''
+                        : (editingProperty.videoUrl ?? '')
+                    }
+                    onChange={(e) => {
+                      setVideoPreviewError(false);
+                      setEditingProperty((p) =>
+                        p ? {...p, videoUrl: e.target.value} : p,
+                      );
+                    }}
+                    placeholder="Or paste hosted MP4/WebM video URL (https://...)"
+                    className="h-10 w-full rounded-xl border border-input bg-cream px-3 text-xs focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40"
+                  />
+                </div>
               </div>
 
               <div className="sm:col-span-2">

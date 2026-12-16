@@ -128,6 +128,10 @@ test('EMI calculator matches ₹35L @ 8.60% for 20 years', () => {
 test('resolveMediaUrl and getPropertyGallery handle uploaded and stock assets', () => {
   assert.equal(resolveMediaUrl('house.jpg'), '/img/house.jpg');
   assert.equal(resolveMediaUrl('/uploads/abc-123.webp'), '/uploads/abc-123.webp');
+  assert.equal(
+    resolveMediaUrl('/api/media/view?pathname=properties%2Fhall.webp'),
+    '/api/media/view?pathname=properties%2Fhall.webp',
+  );
   assert.equal(resolveMediaUrl('https://cdn.example.com/a.jpg'), 'https://cdn.example.com/a.jpg');
   assert.equal(resolveMediaUrl(''), '/img/house.jpg');
 

@@ -71,6 +71,10 @@ async function verifyAdminCaller(
 async function createApp() {
   const app = express();
   app.set('trust proxy', 1);
+  app.use((_req, res, next) => {
+    res.setHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
+    next();
+  });
 
   // Serve uploaded images and videos with byte-range support for video scrubbing
   app.use(

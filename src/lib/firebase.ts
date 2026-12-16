@@ -130,6 +130,13 @@ export function getFriendlyErrorMessage(
   const raw = error instanceof Error ? error.message : String(error ?? '');
   if (!raw) return fallback;
 
+  if (raw.includes('unauthorized-domain')) {
+    const host =
+      typeof window !== 'undefined' && window.location?.hostname
+        ? window.location.hostname
+        : 'this domain';
+    return `Sign-in is not yet authorized for ${host}. Re-run Firebase setup or add ${host} under Firebase Console → Authentication → Settings → Authorized domains.`;
+  }
   if (raw.includes('popup-closed-by-user')) {
     return 'Sign-in popup was closed before completing.';
   }

@@ -74,16 +74,17 @@
         "image": {
           "type": "string",
           "minLength": 3,
-          "maxLength": 320
+          "maxLength": 320,
+          "description": "Cover photo asset filename, /uploads/..., /api/media/view?pathname=properties/..., or https:// URL"
         },
         "galleryImages": {
           "type": "array",
-          "description": "Up to 10 photo filenames or /uploads/... URLs"
+          "description": "Up to 10 photo filenames, /uploads/..., /api/media/view?pathname=properties/..., or https:// URLs"
         },
         "videoUrl": {
           "type": "string",
           "maxLength": 320,
-          "description": "Optional walkthrough video /uploads/... path"
+          "description": "Optional walkthrough video /uploads/..., /api/media/view?pathname=properties/..., or https:// URL"
         },
         "locationUrl": {
           "type": "string",

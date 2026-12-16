@@ -68,7 +68,7 @@ service cloud.firestore {
         && data.featured is bool
         && data.status in ['active', 'sold', 'rented', 'archived']
         && data.image is string && data.image.size() >= 3 && data.image.size() <= 320
-        && data.image.matches('^(/uploads/[a-zA-Z0-9._\\-]+|[a-zA-Z0-9._\\-]+|https?://.*)$')
+        && data.image.matches('^(/uploads/[a-zA-Z0-9._\\-]+|/api/media/view\\?pathname=properties(%2F|/)[a-zA-Z0-9._\\-]+|[a-zA-Z0-9._\\-]+|https?://.*)$')
         && (!('galleryImages' in data) || (
           data.galleryImages is list
           && data.galleryImages.size() <= 10
@@ -81,7 +81,7 @@ service cloud.firestore {
         && (!('videoUrl' in data) || (
           data.videoUrl is string
           && data.videoUrl.size() <= 320
-          && (data.videoUrl == '' || data.videoUrl.matches('^(/uploads/|https?://).*'))
+          && (data.videoUrl == '' || data.videoUrl.matches('^(/uploads/|/api/media/view\\?pathname=properties(%2F|/)|https?://).*'))
         ))
         && (!('locationUrl' in data) || (
           data.locationUrl is string

@@ -309,6 +309,7 @@ export function resolveMediaUrl(src?: string): string {
   if (!trimmed) return '/img/house.jpg';
   if (
     trimmed.startsWith('/uploads/') ||
+    trimmed.startsWith('/api/media/view?') ||
     trimmed.startsWith('/img/') ||
     trimmed.startsWith('/assets/') ||
     trimmed.startsWith('http://') ||

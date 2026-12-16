@@ -101,8 +101,9 @@ const VALID_PHONE_REGEX = /^[0-9+\-\s]{8,16}$/;
 const VALID_TEL_REGEX = /^\+?[0-9]+$/;
 const VALID_WA_REGEX = /^[0-9]+$/;
 const VALID_IMAGE_PATH_REGEX =
-  /^(\/uploads\/[a-zA-Z0-9._-]+|[a-zA-Z0-9._-]+|https?:\/\/.+)$/;
-const VALID_VIDEO_PATH_REGEX = /^(\/uploads\/|https?:\/\/).+/;
+  /^(\/uploads\/[a-zA-Z0-9._-]+|\/api\/media\/view\?pathname=properties(?:%2F|\/)[a-zA-Z0-9._-]+|[a-zA-Z0-9._-]+|https?:\/\/.+)$/;
+const VALID_VIDEO_PATH_REGEX =
+  /^(\/uploads\/|\/api\/media\/view\?pathname=properties(?:%2F|\/)|https?:\/\/).+/;
 const VALID_HTTP_URL_REGEX = /^https?:\/\/.+/;
 
 export const ALLOWED_PROPERTY_IMAGES = [

@@ -309,3 +309,63 @@ test('buildPropertyDocPayload supports uploaded photos, video, and optional loca
   assert.deepEqual(mapped.galleryImages, withMedia.galleryImages);
 });
 
+test('buildPropertyDocPayload supports private Vercel Blob /api/media/view paths and blocks path traversal', () => {
+  const privateBlobDoc = buildPropertyDocPayload(
+    {
+      id: 'FP-24300',
+      slug: 'private-blob-villa-fp-24300',
+      title: 'Private Blob Villa in Fairlands',
+      locality: 'fairlands',
+      street: 'Sarada College Road',
+      type: 'house',
+      purpose: 'sale',
+      price: 7500000,
+      area: 1650,
+      areaUnit: 'sq ft',
+      lifecycleStatus: 'active',
+      image: '/api/media/view?pathname=properties%2Fvilla-abc123.webp',
+      galleryImages: [
+        '/api/media/view?pathname=properties%2Fvilla-abc123.webp',
+        '/api/media/view?pathname=properties/hall-xyz789.jpg',
+      ],
+      videoUrl: '/api/media/view?pathname=properties%2Fwalkthrough-123.mp4',
+      description: 'Villa stored using a private Vercel Blob media proxy route.',
+      highlights: ['Covered parking'],
+      listedOn: '2026-06-05',
+    },
+    'uid_admin_12345',
+  );
+
+  assert.equal(
+    privateBlobDoc.image,
+    '/api/media/view?pathname=properties%2Fvilla-abc123.webp',
+  );
+  assert.equal(
+    privateBlobDoc.videoUrl,
+    '/api/media/view?pathname=properties%2Fwalkthrough-123.mp4',
+  );
+
+  assert.throws(() =>
+    buildPropertyDocPayload(
+      {
+        id: 'FP-24301',
+        slug: 'bad-blob-path-fp-24301',
+        title: 'Invalid Blob Traversal Attempt',
+        locality: 'fairlands',
+        street: 'Sarada College Road',
+        type: 'house',
+        purpose: 'sale',
+        price: 7500000,
+        area: 1650,
+        areaUnit: 'sq ft',
+        lifecycleStatus: 'active',
+        image: '/api/media/view?pathname=..%2Fsecret.png',
+        description: 'Should reject path traversal on /api/media/view pathname.',
+        highlights: [],
+        listedOn: '2026-06-05',
+      },
+      'uid_admin_12345',
+    ),
+  );
+});
+
