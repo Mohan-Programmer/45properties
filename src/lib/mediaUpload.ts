@@ -74,11 +74,74 @@ function uploadViaExpressServer(
   });
 }
 
+const SERVERLESS_DIRECT_LIMIT_BYTES = 4 * 1024 * 1024;
+
+function uploadViaVercelBlobServer(
+  file: File,
+  mime: string,
+  expectedKind: MediaKind,
+  blobPath: string,
+  token: string,
+  onProgress?: (percent: number) => void,
+): Promise<UploadedMediaResult> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open(
+      'POST',
+      `/api/media/blob-upload?filename=${encodeURIComponent(blobPath)}`,
+      true,
+    );
+    xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+    xhr.setRequestHeader('Content-Type', mime);
+
+    xhr.upload.onprogress = (evt) => {
+      if (evt.lengthComputable && onProgress) {
+        onProgress(Math.round((evt.loaded / evt.total) * 100));
+      }
+    };
+
+    xhr.onload = () => {
+      try {
+        const parsed = JSON.parse(xhr.responseText || '{}') as {
+          url?: string;
+          mediaType?: MediaKind;
+          mimeType?: string;
+          size?: number;
+          error?: string;
+        };
+        if (xhr.status >= 200 && xhr.status < 300 && parsed.url) {
+          resolve({
+            url: parsed.url,
+            mediaType: parsed.mediaType ?? expectedKind,
+            mimeType: parsed.mimeType ?? mime,
+            size: parsed.size ?? file.size,
+          });
+        } else {
+          reject(
+            new Error(
+              parsed.error ||
+                `Vercel Blob upload failed (HTTP ${xhr.status}).`,
+            ),
+          );
+        }
+      } catch {
+        reject(new Error(`Vercel Blob upload failed (HTTP ${xhr.status}).`));
+      }
+    };
+
+    xhr.onerror = () => {
+      reject(new Error('Network error while uploading to Vercel Blob.'));
+    };
+
+    xhr.send(file);
+  });
+}
+
 async function requestVercelBlobClientToken(
   blobPath: string,
   multipart: boolean,
   firebaseIdToken: string,
-): Promise<string> {
+): Promise<{clientToken: string; preferredAccess?: 'public' | 'private'}> {
   const res = await fetch('/api/media/blob-upload', {
     method: 'POST',
     headers: {
@@ -96,10 +159,18 @@ async function requestVercelBlobClientToken(
   });
 
   const rawText = await res.text();
-  let parsed: {clientToken?: string; error?: string} | null = null;
+  let parsed: {
+    clientToken?: string;
+    preferredAccess?: 'public' | 'private';
+    error?: string;
+  } | null = null;
   try {
     parsed = rawText
-      ? (JSON.parse(rawText) as {clientToken?: string; error?: string})
+      ? (JSON.parse(rawText) as {
+          clientToken?: string;
+          preferredAccess?: 'public' | 'private';
+          error?: string;
+        })
       : null;
   } catch {
     parsed = null;
@@ -123,7 +194,10 @@ async function requestVercelBlobClientToken(
     );
   }
 
-  return parsed.clientToken;
+  return {
+    clientToken: parsed.clientToken,
+    preferredAccess: parsed.preferredAccess,
+  };
 }
 
 async function uploadViaVercelBlob(
@@ -141,8 +215,20 @@ async function uploadViaVercelBlob(
     .replace(/^-+|-+$/g, '')
     .slice(0, 48);
   const blobPath = `properties/${safeBase || expectedKind}.${ext}`;
-  const multipart = file.size > 4 * 1024 * 1024;
-  const clientToken = await requestVercelBlobClientToken(
+
+  if (file.size <= SERVERLESS_DIRECT_LIMIT_BYTES) {
+    return await uploadViaVercelBlobServer(
+      file,
+      mime,
+      expectedKind,
+      blobPath,
+      token,
+      onProgress,
+    );
+  }
+
+  const multipart = true;
+  const {clientToken, preferredAccess} = await requestVercelBlobClientToken(
     blobPath,
     multipart,
     token,
@@ -154,27 +240,28 @@ async function uploadViaVercelBlob(
       token: clientToken,
       contentType: mime,
       multipart,
-      onUploadProgress: ({percentage}) => {
-        if (onProgress) {
-          onProgress(Math.round(percentage));
-        }
-      },
     });
 
-  let usedPrivate = false;
+  const firstAccess: 'public' | 'private' = preferredAccess ?? 'private';
+  const secondAccess: 'public' | 'private' =
+    firstAccess === 'private' ? 'public' : 'private';
+
+  let usedPrivate = firstAccess === 'private';
   let blob;
   try {
-    blob = await runPut('public');
+    blob = await runPut(firstAccess);
   } catch (err) {
     const msg = err instanceof Error ? err.message.toLowerCase() : '';
-    const isAccessMismatch =
+    const canRetryOtherAccess =
       msg.includes('private') ||
       msg.includes('public') ||
       msg.includes('access') ||
-      (err instanceof Error && err.name === 'BlobAccessError');
-    if (isAccessMismatch) {
-      usedPrivate = true;
-      blob = await runPut('private');
+      msg.includes('failed to fetch') ||
+      (err instanceof Error &&
+        (err.name === 'BlobAccessError' || err.name === 'TypeError'));
+    if (canRetryOtherAccess) {
+      usedPrivate = secondAccess === 'private';
+      blob = await runPut(secondAccess);
     } else {
       throw err;
     }
