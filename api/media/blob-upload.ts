@@ -3,27 +3,62 @@ import type {IncomingMessage, ServerResponse} from 'node:http';
 import path from 'node:path';
 import {del} from '@vercel/blob';
 import {handleUpload, type HandleUploadBody} from '@vercel/blob/client';
-import {getApp, getApps, initializeApp} from 'firebase-admin/app';
-import {getAuth} from 'firebase-admin/auth';
-import {
-  ALLOWED_MEDIA_MIME,
-  MAX_IMAGE_BYTES,
-  MAX_VIDEO_BYTES,
-} from '../../src/lib/mediaValidation.ts';
 
 interface VercelNodeReq extends IncomingMessage {
   body?: unknown;
 }
 
-function getFirebaseConfig(): {
+interface FirebasePublicConfig {
   projectId: string;
+  apiKey: string;
   firestoreDatabaseId?: string;
-} {
-  const cfgPath = path.resolve(process.cwd(), 'firebase-applet-config.json');
-  return JSON.parse(fs.readFileSync(cfgPath, 'utf8')) as {
-    projectId: string;
-    firestoreDatabaseId?: string;
-  };
+}
+
+const DEFAULT_FIREBASE_CONFIG: FirebasePublicConfig = {
+  projectId: 'crucial-plate-9d2jw',
+  apiKey: 'AIzaSyB7hFraPw--NGPW_lfzM6GmUHd7Nl5Ef_s',
+  firestoreDatabaseId:
+    'ai-studio-45propertiessale-0c34ff4f-e445-4f4c-9c7d-9565429156b2',
+};
+
+const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
+const MAX_VIDEO_BYTES = 50 * 1024 * 1024;
+
+const ALLOWED_IMAGE_MIMES = [
+  'image/jpeg',
+  'image/jpg',
+  'image/png',
+  'image/webp',
+  'image/avif',
+];
+
+const ALLOWED_VIDEO_MIMES = [
+  'video/mp4',
+  'video/webm',
+  'video/quicktime',
+];
+
+function getFirebaseConfig(): FirebasePublicConfig {
+  try {
+    const cfgPath = path.resolve(process.cwd(), 'firebase-applet-config.json');
+    if (fs.existsSync(cfgPath)) {
+      const parsed = JSON.parse(
+        fs.readFileSync(cfgPath, 'utf8'),
+      ) as Partial<FirebasePublicConfig>;
+      if (parsed.projectId && parsed.apiKey) {
+        return {
+          projectId: parsed.projectId,
+          apiKey: parsed.apiKey,
+          firestoreDatabaseId:
+            parsed.firestoreDatabaseId ||
+            DEFAULT_FIREBASE_CONFIG.firestoreDatabaseId,
+        };
+      }
+    }
+  } catch {
+    // Fall back to embedded public Firebase config when Lambda cwd omits root JSON
+  }
+  return DEFAULT_FIREBASE_CONFIG;
 }
 
 function sendJson(res: ServerResponse, status: number, payload: unknown) {
@@ -34,8 +69,13 @@ function sendJson(res: ServerResponse, status: number, payload: unknown) {
 
 async function readJsonBody(req: VercelNodeReq): Promise<unknown> {
   if (req.body !== undefined && req.body !== null) {
+    if (Buffer.isBuffer(req.body)) {
+      const text = req.body.toString('utf8').trim();
+      return text ? JSON.parse(text) : {};
+    }
     if (typeof req.body === 'string') {
-      return JSON.parse(req.body);
+      const text = req.body.trim();
+      return text ? JSON.parse(text) : {};
     }
     return req.body;
   }
@@ -60,25 +100,42 @@ async function verifyAdminCaller(
 
   try {
     const firebaseConfig = getFirebaseConfig();
-    const adminApp = getApps().length
-      ? getApp()
-      : initializeApp({projectId: firebaseConfig.projectId});
-    const decoded = await getAuth(adminApp).verifyIdToken(token);
-    if (!decoded.email_verified || decoded.uid === '_primary') {
+    const lookupResp = await fetch(
+      `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(firebaseConfig.apiKey)}`,
+      {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({idToken: token}),
+      },
+    );
+    if (!lookupResp.ok) {
+      return null;
+    }
+
+    const lookupJson = (await lookupResp.json()) as {
+      users?: Array<{
+        localId?: string;
+        email?: string;
+        emailVerified?: boolean;
+      }>;
+    };
+    const user = lookupJson.users?.[0];
+    if (!user?.localId || !user.emailVerified || user.localId === '_primary') {
       return null;
     }
 
     const dbId = firebaseConfig.firestoreDatabaseId || '(default)';
-    const adminDocUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(firebaseConfig.projectId)}/databases/${encodeURIComponent(dbId)}/documents/admins/${encodeURIComponent(decoded.uid)}`;
-    const resp = await fetch(adminDocUrl, {
+    const adminDocUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(firebaseConfig.projectId)}/databases/${encodeURIComponent(dbId)}/documents/admins/${encodeURIComponent(user.localId)}`;
+    const adminResp = await fetch(adminDocUrl, {
       headers: {Authorization: `Bearer ${token}`},
     });
-    if (!resp.ok) {
+    if (!adminResp.ok) {
       return null;
     }
+
     return {
-      uid: decoded.uid,
-      email: (decoded.email ?? '').trim().toLowerCase(),
+      uid: user.localId,
+      email: (user.email ?? '').trim().toLowerCase(),
     };
   } catch {
     return null;
@@ -89,64 +146,64 @@ export default async function handler(
   req: VercelNodeReq,
   res: ServerResponse,
 ) {
-  const blobToken = process.env.BLOB_READ_WRITE_TOKEN?.trim();
-  if (!blobToken) {
-    sendJson(res, 503, {
-      error:
-        'Connect a Vercel Blob store in Vercel Dashboard → Storage to upload files from your device, or paste a hosted https:// image or video URL below.',
-    });
-    return;
-  }
-
-  if (req.method === 'DELETE') {
-    const admin = await verifyAdminCaller(req);
-    if (!admin) {
-      sendJson(res, 403, {error: 'Admin sign-in is required.'});
+  try {
+    const blobToken = process.env.BLOB_READ_WRITE_TOKEN?.trim();
+    if (!blobToken) {
+      sendJson(res, 503, {
+        error:
+          'Connect a Vercel Blob store in Vercel Dashboard → Storage to upload files from your device, or paste a hosted https:// image or video URL below.',
+      });
       return;
     }
-    try {
-      const reqUrl = new URL(req.url || '/', 'http://localhost');
-      const targetUrl = reqUrl.searchParams.get('url')?.trim() ?? '';
-      const targetPath = reqUrl.searchParams.get('pathname')?.trim() ?? '';
 
-      if (targetPath) {
-        if (
-          /%|^https?:/.test(targetPath) ||
-          !/^properties\/[a-zA-Z0-9._-]+\.(jpg|jpeg|png|webp|avif|mp4|webm|mov)$/i.test(
-            targetPath,
-          )
-        ) {
-          sendJson(res, 400, {error: 'Invalid media pathname.'});
+    if (req.method === 'DELETE') {
+      const admin = await verifyAdminCaller(req);
+      if (!admin) {
+        sendJson(res, 403, {error: 'Admin sign-in is required.'});
+        return;
+      }
+      try {
+        const reqUrl = new URL(req.url || '/', 'http://localhost');
+        const targetUrl = reqUrl.searchParams.get('url')?.trim() ?? '';
+        const targetPath = reqUrl.searchParams.get('pathname')?.trim() ?? '';
+
+        if (targetPath) {
+          if (
+            /%|^https?:/.test(targetPath) ||
+            !/^properties\/[a-zA-Z0-9._-]+\.(jpg|jpeg|png|webp|avif|mp4|webm|mov)$/i.test(
+              targetPath,
+            )
+          ) {
+            sendJson(res, 400, {error: 'Invalid media pathname.'});
+            return;
+          }
+          await del(targetPath, {token: blobToken});
+          sendJson(res, 200, {deleted: true});
           return;
         }
-        await del(targetPath, {token: blobToken});
+
+        const parsed = new URL(targetUrl);
+        if (
+          parsed.protocol !== 'https:' ||
+          !parsed.hostname.endsWith('.blob.vercel-storage.com')
+        ) {
+          sendJson(res, 400, {error: 'Invalid Vercel Blob URL.'});
+          return;
+        }
+        await del(targetUrl, {token: blobToken});
         sendJson(res, 200, {deleted: true});
-        return;
+      } catch {
+        sendJson(res, 400, {error: 'Could not delete uploaded media blob.'});
       }
-
-      const parsed = new URL(targetUrl);
-      if (
-        parsed.protocol !== 'https:' ||
-        !parsed.hostname.endsWith('.blob.vercel-storage.com')
-      ) {
-        sendJson(res, 400, {error: 'Invalid Vercel Blob URL.'});
-        return;
-      }
-      await del(targetUrl, {token: blobToken});
-      sendJson(res, 200, {deleted: true});
-    } catch {
-      sendJson(res, 400, {error: 'Could not delete uploaded media blob.'});
+      return;
     }
-    return;
-  }
 
-  if (req.method !== 'POST') {
-    res.setHeader('Allow', 'POST, DELETE');
-    sendJson(res, 405, {error: 'Method not allowed.'});
-    return;
-  }
+    if (req.method !== 'POST') {
+      res.setHeader('Allow', 'POST, DELETE');
+      sendJson(res, 405, {error: 'Method not allowed.'});
+      return;
+    }
 
-  try {
     const body = (await readJsonBody(req)) as HandleUploadBody;
 
     let verifiedAdmin: {uid: string; email: string} | null = null;
@@ -167,14 +224,10 @@ export default async function handler(
       onBeforeGenerateToken: async (pathname) => {
         const lower = pathname.toLowerCase();
         const isVideo = /\.(mp4|webm|mov)$/.test(lower);
-        const allowedContentTypes = Object.entries(ALLOWED_MEDIA_MIME)
-          .filter(([, spec]) =>
-            isVideo ? spec.kind === 'video' : spec.kind === 'image',
-          )
-          .map(([mime]) => mime);
-
         return {
-          allowedContentTypes,
+          allowedContentTypes: isVideo
+            ? ALLOWED_VIDEO_MIMES
+            : ALLOWED_IMAGE_MIMES,
           maximumSizeInBytes: isVideo ? MAX_VIDEO_BYTES : MAX_IMAGE_BYTES,
           addRandomSuffix: true,
           tokenPayload: JSON.stringify({
@@ -182,15 +235,16 @@ export default async function handler(
           }),
         };
       },
-      onUploadCompleted: async () => {
-        // Property document saves the resulting Blob CDN URL directly via AdminPage.
-      },
     });
 
     sendJson(res, 200, jsonResponse);
   } catch (err) {
     const msg =
       err instanceof Error ? err.message : 'Unable to process upload request.';
-    sendJson(res, 400, {error: msg});
+    if (!res.headersSent) {
+      sendJson(res, 400, {error: msg});
+    } else {
+      res.end();
+    }
   }
 }

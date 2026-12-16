@@ -138,6 +138,8 @@ async function uploadViaVercelBlob(
   };
 }
 
+let expressUploadUnavailable = false;
+
 export async function uploadPropertyMediaFile(
   file: File,
   expectedKind: MediaKind,
@@ -168,6 +170,17 @@ export async function uploadPropertyMediaFile(
   }
 
   const token = await current.getIdToken();
+  if (expressUploadUnavailable) {
+    return await uploadViaVercelBlob(
+      file,
+      mime,
+      expectedKind,
+      spec.ext,
+      token,
+      onProgress,
+    );
+  }
+
   try {
     return await uploadViaExpressServer(
       file,
@@ -178,6 +191,7 @@ export async function uploadPropertyMediaFile(
     );
   } catch (err) {
     if (err instanceof FallbackToVercelBlobError) {
+      expressUploadUnavailable = true;
       return await uploadViaVercelBlob(
         file,
         mime,
