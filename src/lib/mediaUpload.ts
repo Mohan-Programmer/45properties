@@ -1,4 +1,4 @@
-import {upload as vercelBlobUpload} from '@vercel/blob/client';
+import {put as vercelBlobPut} from '@vercel/blob/client';
 import {auth} from './firebase';
 import {
   ALLOWED_MEDIA_MIME,
@@ -74,6 +74,58 @@ function uploadViaExpressServer(
   });
 }
 
+async function requestVercelBlobClientToken(
+  blobPath: string,
+  multipart: boolean,
+  firebaseIdToken: string,
+): Promise<string> {
+  const res = await fetch('/api/media/blob-upload', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${firebaseIdToken}`,
+    },
+    body: JSON.stringify({
+      type: 'blob.generate-client-token',
+      payload: {
+        pathname: blobPath,
+        clientPayload: null,
+        multipart,
+      },
+    }),
+  });
+
+  const rawText = await res.text();
+  let parsed: {clientToken?: string; error?: string} | null = null;
+  try {
+    parsed = rawText
+      ? (JSON.parse(rawText) as {clientToken?: string; error?: string})
+      : null;
+  } catch {
+    parsed = null;
+  }
+
+  if (!res.ok) {
+    if (res.status === 404) {
+      throw new Error(
+        'Upload API route (/api/media/blob-upload) was not found on this deployment. Redeploy with the api/ folder included.',
+      );
+    }
+    throw new Error(
+      parsed?.error ||
+        `Could not prepare Vercel Blob upload (HTTP ${res.status}). Check BLOB_READ_WRITE_TOKEN in Vercel Storage settings.`,
+    );
+  }
+
+  if (!parsed?.clientToken) {
+    throw new Error(
+      'Upload API did not return a client token. Redeploy after linking Vercel Blob Storage.',
+    );
+  }
+
+  return parsed.clientToken;
+}
+
 async function uploadViaVercelBlob(
   file: File,
   mime: string,
@@ -89,16 +141,19 @@ async function uploadViaVercelBlob(
     .replace(/^-+|-+$/g, '')
     .slice(0, 48);
   const blobPath = `properties/${safeBase || expectedKind}.${ext}`;
+  const multipart = file.size > 4 * 1024 * 1024;
+  const clientToken = await requestVercelBlobClientToken(
+    blobPath,
+    multipart,
+    token,
+  );
 
-  const runUpload = (access: 'public' | 'private') =>
-    vercelBlobUpload(blobPath, file, {
+  const runPut = (access: 'public' | 'private') =>
+    vercelBlobPut(blobPath, file, {
       access,
-      handleUploadUrl: '/api/media/blob-upload',
+      token: clientToken,
       contentType: mime,
-      multipart: file.size > 4 * 1024 * 1024,
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
+      multipart,
       onUploadProgress: ({percentage}) => {
         if (onProgress) {
           onProgress(Math.round(percentage));
@@ -109,7 +164,7 @@ async function uploadViaVercelBlob(
   let usedPrivate = false;
   let blob;
   try {
-    blob = await runUpload('public');
+    blob = await runPut('public');
   } catch (err) {
     const msg = err instanceof Error ? err.message.toLowerCase() : '';
     const isAccessMismatch =
@@ -119,7 +174,7 @@ async function uploadViaVercelBlob(
       (err instanceof Error && err.name === 'BlobAccessError');
     if (isAccessMismatch) {
       usedPrivate = true;
-      blob = await runUpload('private');
+      blob = await runPut('private');
     } else {
       throw err;
     }
