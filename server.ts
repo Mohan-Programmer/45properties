@@ -2,6 +2,9 @@ import 'dotenv/config';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import {Readable} from 'node:stream';
+import {pipeline} from 'node:stream/promises';
+import {get as getVercelBlob} from '@vercel/blob';
 import express, {type Request, type Response} from 'express';
 import {getApp, getApps, initializeApp} from 'firebase-admin/app';
 import {getAuth} from 'firebase-admin/auth';
@@ -113,6 +116,64 @@ async function createApp() {
     next();
   }
 
+  // Media upload transport capability check (avoids client 404 probe on serverless deployments)
+  app.get('/api/media/blob-upload', (_req: Request, res: Response) => {
+    res.json({mode: 'express', configured: true});
+  });
+
+  // Serve or cleanly fall back for Vercel Blob media proxy URLs during local Express dev/prod runs
+  app.get('/api/media/view', async (req: Request, res: Response) => {
+    const pathname =
+      typeof req.query.pathname === 'string' ? req.query.pathname : '';
+    const blobToken =
+      process.env.BLOB_READ_WRITE_TOKEN?.trim() ||
+      process.env.BLOB_READ_WRITE_TOKEN_READ_WRITE_TOKEN?.trim() ||
+      '';
+    if (
+      !blobToken ||
+      !/^properties\/[a-zA-Z0-9._-]+\.(jpg|jpeg|png|webp|avif|mp4|webm|mov)$/i.test(
+        pathname,
+      )
+    ) {
+      res.status(404).end('Not found');
+      return;
+    }
+    try {
+      const result =
+        (await getVercelBlob(pathname, {
+          access: 'private',
+          token: blobToken,
+        }).catch(() => null)) ??
+        (await getVercelBlob(pathname, {
+          access: 'public',
+          token: blobToken,
+        }).catch(() => null));
+      if (!result || result.statusCode !== 200 || !result.stream) {
+        res.status(404).end('Not found');
+        return;
+      }
+      res.status(200);
+      res.setHeader(
+        'Content-Type',
+        result.blob.contentType || 'application/octet-stream',
+      );
+      res.setHeader('Content-Disposition', 'inline');
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      await pipeline(
+        Readable.fromWeb(
+          result.stream as unknown as import('node:stream/web').ReadableStream,
+        ),
+        res,
+      );
+    } catch {
+      if (!res.headersSent) {
+        res.status(404).end('Not found');
+      } else {
+        res.end();
+      }
+    }
+  });
+
   // Raw binary media upload endpoint (admin-only)
   app.post(
     '/api/media/upload',
@@ -220,6 +281,11 @@ async function createApp() {
       res.status(status).json({error: message});
     },
   );
+
+  // Prevent unmatched /api/* requests from falling through to Vite (which would try to compile api/*.ts)
+  app.use('/api', (_req: Request, res: Response) => {
+    res.status(404).json({error: 'API route not found.'});
+  });
 
   if (!IS_PROD) {
     const {createServer: createViteServer} = await import('vite');

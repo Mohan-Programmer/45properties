@@ -11,6 +11,7 @@ import {
 import {AdminPage} from './pages/AdminPage';
 import {AuthPage} from './pages/AuthPage';
 import {HomePage} from './pages/HomePage';
+import {PrivacyPolicyPage} from './pages/PrivacyPolicyPage';
 import {PropertiesPage} from './pages/PropertiesPage';
 import {PropertyDetailPage} from './pages/PropertyDetailPage';
 
@@ -22,6 +23,7 @@ function AppRoutes() {
   const isUserLogin = pathname === '/login' || pathname === '/account';
   const isAdminLogin = pathname === '/admin/login';
   const isProperties = pathname === '/properties';
+  const isPrivacyPolicy = pathname === '/privacy-policy';
   const propertyMatch = pathname.match(/^\/property\/([^/]+)$/);
   const propertySlug = propertyMatch?.[1] ?? null;
 
@@ -34,6 +36,8 @@ function AppRoutes() {
       document.title = 'Team login – 45 Properties Salem';
     } else if (isProperties) {
       document.title = 'Properties in Salem – 45 Properties Salem';
+    } else if (isPrivacyPolicy) {
+      document.title = 'Privacy Policy – 45 Properties Salem';
     } else if (propertySlug) {
       const found = publicProperties.find((p) => p.slug === propertySlug);
       document.title = found
@@ -46,6 +50,7 @@ function AppRoutes() {
   }, [
     isAdminDashboard,
     isAdminLogin,
+    isPrivacyPolicy,
     isProperties,
     isUserLogin,
     propertySlug,
@@ -71,6 +76,8 @@ function AppRoutes() {
       <main id="main">
         {isProperties ? (
           <PropertiesPage />
+        ) : isPrivacyPolicy ? (
+          <PrivacyPolicyPage />
         ) : propertyMatch ? (
           <PropertyDetailPage slug={propertyMatch[1]} />
         ) : (

@@ -4,7 +4,9 @@ import {
   computeEmi,
   computePlotRates,
   filterProperties,
+  formatArea,
   formatPrice,
+  formatUnitRate,
   getCoveredLocalityCount,
   getLocalityCounts,
   getPropertyGallery,
@@ -87,11 +89,24 @@ test('locality counters handle live and empty catalogs cleanly', () => {
   assert.equal(counts.kitchipalayam, 0);
 });
 
-test('price formatting matches Indian lakh, crore, rent, and on-request conventions', () => {
+test('price and area formatting handle Indian units and plot area ranges', () => {
   assert.equal(formatPrice(4180000, 'sale'), '₹41.8 L');
   assert.equal(formatPrice(14400000, 'sale'), '₹1.44 Cr');
   assert.equal(formatPrice(17500, 'rent'), '₹17,500 / month');
   assert.equal(formatPrice(null, 'sale'), 'Price on request');
+  assert.equal(formatArea(1200, 'sq ft'), '1,200 sq ft');
+  assert.equal(formatArea(600, 'sq ft', 2400), '600 – 2,400 sq ft');
+  assert.equal(formatArea(1200, 'sq ft', 1200), '1,200 sq ft');
+  assert.equal(formatArea(0.25, 'acres', 1.5), '0.25 – 1.5 acres');
+  assert.equal(
+    formatUnitRate({
+      ...SAMPLE_LISTINGS[1],
+      areaUnit: 'acres',
+      area: 0.5,
+      areaMax: 2,
+    }),
+    null,
+  );
 });
 
 test('filtering supports purpose, type, locality, budget, and natural keyword search', () => {

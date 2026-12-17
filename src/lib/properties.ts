@@ -18,6 +18,7 @@ export interface PropertyItem {
   street: string;
   price: number | null;
   area: number;
+  areaMax?: number;
   areaUnit: AreaUnit;
   bhk?: number;
   facing?: string;
@@ -136,7 +137,12 @@ export function formatPrice(
 }
 
 export function formatUnitRate(property: PropertyItem): string | null {
-  if (property.price == null || property.purpose === 'rent' || property.area <= 0) {
+  if (
+    property.price == null ||
+    property.purpose === 'rent' ||
+    property.area <= 0 ||
+    (property.areaMax != null && property.areaMax > property.area)
+  ) {
     return null;
   }
   if (property.areaUnit === 'acres') {
@@ -150,7 +156,18 @@ export function formatUnitRate(property: PropertyItem): string | null {
   return `${formatIndianCurrency(perSqFt)} / sq ft`;
 }
 
-export function formatArea(area: number, unit: AreaUnit): string {
+export function formatArea(
+  area: number,
+  unit: AreaUnit,
+  areaMax?: number | null,
+): string {
+  if (
+    typeof areaMax === 'number' &&
+    Number.isFinite(areaMax) &&
+    areaMax > area
+  ) {
+    return `${area.toLocaleString('en-IN')} – ${areaMax.toLocaleString('en-IN')} ${unit}`;
+  }
   return `${area.toLocaleString('en-IN')} ${unit}`;
 }
 

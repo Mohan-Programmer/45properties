@@ -381,8 +381,14 @@ export function FarmCompareSection() {
                       Details
                     </td>
                     {selectedFarms.map((farm) => (
-                      <td key={farm.id} className="p-4 text-muted-foreground">
-                        —
+                      <td key={farm.id} className="p-4">
+                        <Link
+                          to={`/property/${farm.slug}`}
+                          className="inline-flex items-center gap-1 font-semibold text-leaf hover:text-forest"
+                        >
+                          View details
+                          <ArrowRight className="size-3.5" aria-hidden="true" />
+                        </Link>
                       </td>
                     ))}
                   </tr>

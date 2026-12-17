@@ -47,7 +47,7 @@ service cloud.firestore {
         ])
         && data.keys().hasOnly([
           'id', 'slug', 'title', 'locality', 'address', 'type', 'purpose',
-          'price', 'area', 'areaUnit', 'bhk', 'facing', 'approvals',
+          'price', 'area', 'areaMax', 'areaUnit', 'bhk', 'facing', 'approvals',
           'featured', 'status', 'image', 'galleryImages', 'videoUrl', 'locationUrl',
           'description', 'highlights', 'postedOn', 'updatedBy', 'createdAt', 'updatedAt'
         ])
@@ -60,6 +60,7 @@ service cloud.firestore {
         && data.purpose in ['sale', 'rent']
         && (!('price' in data) || data.price == null || (data.price is number && data.price >= 0 && data.price <= 2000000000))
         && data.area is number && data.area > 0 && data.area <= 1000000
+        && (!('areaMax' in data) || data.areaMax == null || (data.type == 'plot' && data.areaMax is number && data.areaMax > data.area && data.areaMax <= 1000000))
         && data.areaUnit in ['sq ft', 'acres']
         && (!('bhk' in data) || data.bhk == null || (data.bhk is number && data.bhk >= 1 && data.bhk <= 20))
         && (!('facing' in data) || data.facing == null || data.facing in ['East', 'West', 'North', 'South', 'North-East', ''])

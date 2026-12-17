@@ -44,6 +44,7 @@ import {
   LOCALITIES,
   TYPE_LABELS,
   buildWhatsappGeneralUrl,
+  formatArea,
   formatPrice,
   getLocalityMeta,
   getPropertyGallery,
@@ -68,6 +69,7 @@ const EMPTY_PROPERTY_FORM: PropertyFormInput = {
   purpose: 'sale',
   price: 4500000,
   area: 1200,
+  areaMax: undefined,
   areaUnit: 'sq ft',
   bhk: 2,
   facing: 'East',
@@ -269,6 +271,7 @@ export function AdminPage() {
       purpose: prop.purpose,
       price: prop.price,
       area: prop.area,
+      areaMax: prop.areaMax,
       areaUnit: prop.areaUnit,
       bhk: prop.bhk,
       facing: prop.facing ?? '',
@@ -485,8 +488,16 @@ export function AdminPage() {
         .split('\n')
         .map((line) => line.trim())
         .filter(Boolean);
+      const cleanAreaMax =
+        editingProperty.type === 'plot' &&
+        editingProperty.areaMax !== undefined &&
+        editingProperty.areaMax !== null &&
+        !Number.isNaN(editingProperty.areaMax)
+          ? Number(editingProperty.areaMax)
+          : null;
       const nextPayload: PropertyFormInput = {
         ...editingProperty,
+        areaMax: cleanAreaMax,
         price: priceOnRequest ? null : Number(editingProperty.price ?? 0),
         slug:
           editingProperty.slug.trim() ||
@@ -507,7 +518,7 @@ export function AdminPage() {
       closePropertyModal();
       setBanner({
         type: 'success',
-        text: `Listing ${nextPayload.id} saved live to Firestore.`,
+        text: `Listing ${nextPayload.id} saved and published.`,
       });
     } catch (err) {
       setMediaError(getFriendlyErrorMessage(err, 'Failed to save listing.'));
@@ -1043,7 +1054,10 @@ export function AdminPage() {
                         </span>
                       </td>
                       <td className="px-4 py-4 font-semibold text-forest tabular-nums">
-                        {formatPrice(prop.price, prop.purpose)}
+                        <div>{formatPrice(prop.price, prop.purpose)}</div>
+                        <div className="mt-0.5 text-xs font-normal text-muted-foreground">
+                          {formatArea(prop.area, prop.areaUnit, prop.areaMax)}
+                        </div>
                       </td>
                       <td className="px-4 py-4">
                         <span
@@ -1266,8 +1280,8 @@ export function AdminPage() {
                     Website Content & Contact
                   </h2>
                   <p className="mt-1 text-sm text-muted-foreground">
-                    Changes save immediately to Firestore and update the public
-                    homepage, spotlight banner, header, and footer.
+                    Changes save immediately and update the live homepage,
+                    spotlight banner, header, and footer.
                   </p>
                 </div>
                 <button
@@ -1452,7 +1466,7 @@ export function AdminPage() {
                 </label>
 
                 <label className="block text-sm font-medium">
-                  Phone Link (`tel:` digits)
+                  Phone Link (tel: digits)
                   <input
                     type="text"
                     maxLength={24}
@@ -1609,7 +1623,7 @@ export function AdminPage() {
                 </h3>
               </div>
               <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                Have your teammate sign in at `/login` first, copy their UID,
+                Have your teammate sign in at /login first, copy their UID,
                 and add them here.
               </p>
 
@@ -1773,11 +1787,18 @@ export function AdminPage() {
                 Property type
                 <select
                   value={editingProperty.type}
-                  onChange={(e) =>
+                  onChange={(e) => {
+                    const nextType = e.target.value as PropertyType;
                     setEditingProperty((p) =>
-                      p ? {...p, type: e.target.value as PropertyType} : p,
-                    )
-                  }
+                      p
+                        ? {
+                            ...p,
+                            type: nextType,
+                            areaMax: nextType === 'plot' ? p.areaMax : undefined,
+                          }
+                        : p,
+                    );
+                  }}
                   className="mt-1 h-11 w-full rounded-xl border border-input bg-card px-3 text-sm"
                 >
                   <option value="house">Independent house</option>
@@ -1853,42 +1874,109 @@ export function AdminPage() {
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-2">
-                <label className="block text-sm font-medium">
-                  Area
-                  <input
-                    type="number"
-                    step="0.1"
-                    min={0.1}
-                    required
-                    value={editingProperty.area}
-                    onChange={(e) =>
-                      setEditingProperty((p) =>
-                        p ? {...p, area: Number(e.target.value)} : p,
-                      )
-                    }
-                    className="mt-1 h-11 w-full rounded-xl border border-input bg-card px-3 text-sm"
-                  />
-                </label>
+              {editingProperty.type === 'plot' ? (
+                <div className="sm:col-span-2">
+                  <div className="grid gap-3 sm:grid-cols-3">
+                    <label className="block text-sm font-medium">
+                      Starting area
+                      <input
+                        type="number"
+                        step="any"
+                        min={0.1}
+                        required
+                        value={editingProperty.area}
+                        onChange={(e) =>
+                          setEditingProperty((p) =>
+                            p ? {...p, area: Number(e.target.value)} : p,
+                          )
+                        }
+                        className="mt-1 h-11 w-full rounded-xl border border-input bg-card px-3 text-sm"
+                      />
+                    </label>
 
-                <label className="block text-sm font-medium">
-                  Unit
-                  <select
-                    value={editingProperty.areaUnit}
-                    onChange={(e) =>
-                      setEditingProperty((p) =>
-                        p
-                          ? {...p, areaUnit: e.target.value as AreaUnit}
-                          : p,
-                      )
-                    }
-                    className="mt-1 h-11 w-full rounded-xl border border-input bg-card px-3 text-sm"
-                  >
-                    <option value="sq ft">sq ft</option>
-                    <option value="acres">acres</option>
-                  </select>
-                </label>
-              </div>
+                    <label className="block text-sm font-medium">
+                      Max area (optional)
+                      <input
+                        type="number"
+                        step="any"
+                        min={0.1}
+                        placeholder="e.g. 2400"
+                        value={editingProperty.areaMax ?? ''}
+                        onChange={(e) => {
+                          const raw = e.target.value;
+                          setEditingProperty((p) =>
+                            p
+                              ? {
+                                  ...p,
+                                  areaMax: raw === '' ? undefined : Number(raw),
+                                }
+                              : p,
+                          );
+                        }}
+                        className="mt-1 h-11 w-full rounded-xl border border-input bg-card px-3 text-sm"
+                      />
+                    </label>
+
+                    <label className="block text-sm font-medium">
+                      Unit
+                      <select
+                        value={editingProperty.areaUnit}
+                        onChange={(e) =>
+                          setEditingProperty((p) =>
+                            p
+                              ? {...p, areaUnit: e.target.value as AreaUnit}
+                              : p,
+                          )
+                        }
+                        className="mt-1 h-11 w-full rounded-xl border border-input bg-card px-3 text-sm"
+                      >
+                        <option value="sq ft">sq ft</option>
+                        <option value="acres">acres</option>
+                      </select>
+                    </label>
+                  </div>
+                  <p className="mt-1.5 text-xs text-muted-foreground">
+                    Enter both Starting area and Max area for plot layouts with varying sizes, or leave Max area empty for a single plot size.
+                  </p>
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 gap-2">
+                  <label className="block text-sm font-medium">
+                    Area
+                    <input
+                      type="number"
+                      step="any"
+                      min={0.1}
+                      required
+                      value={editingProperty.area}
+                      onChange={(e) =>
+                        setEditingProperty((p) =>
+                          p ? {...p, area: Number(e.target.value)} : p,
+                        )
+                      }
+                      className="mt-1 h-11 w-full rounded-xl border border-input bg-card px-3 text-sm"
+                    />
+                  </label>
+
+                  <label className="block text-sm font-medium">
+                    Unit
+                    <select
+                      value={editingProperty.areaUnit}
+                      onChange={(e) =>
+                        setEditingProperty((p) =>
+                          p
+                            ? {...p, areaUnit: e.target.value as AreaUnit}
+                            : p,
+                        )
+                      }
+                      className="mt-1 h-11 w-full rounded-xl border border-input bg-card px-3 text-sm"
+                    >
+                      <option value="sq ft">sq ft</option>
+                      <option value="acres">acres</option>
+                    </select>
+                  </label>
+                </div>
+              )}
 
               <label className="block text-sm font-medium">
                 BHK (optional)
@@ -2140,7 +2228,7 @@ export function AdminPage() {
                 {editingProperty.videoUrl &&
                   (videoPreviewError ? (
                     <div className="mt-3 flex aspect-video w-full items-center justify-center rounded-xl bg-forestdeep px-4 text-center text-xs text-cream/80 ring-1 ring-border">
-                      Video file is unavailable on this server. Upload a replacement or remove it.
+                      Video file could not be loaded. Upload a replacement or remove it.
                     </div>
                   ) : (
                     <video

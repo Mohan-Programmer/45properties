@@ -281,6 +281,33 @@ async function uploadViaVercelBlob(
 }
 
 let expressUploadUnavailable = false;
+let detectedModePromise: Promise<'express' | 'vercel-blob'> | null = null;
+
+async function detectUploadTransport(): Promise<'express' | 'vercel-blob'> {
+  if (expressUploadUnavailable) {
+    return 'vercel-blob';
+  }
+  if (!detectedModePromise) {
+    detectedModePromise = fetch('/api/media/blob-upload', {
+      method: 'GET',
+      cache: 'no-store',
+    })
+      .then(async (res) => {
+        if (!res.ok) return 'express' as const;
+        const data = (await res.json()) as {
+          mode?: string;
+          configured?: boolean;
+        };
+        if (data.mode === 'vercel-blob') {
+          expressUploadUnavailable = true;
+          return 'vercel-blob' as const;
+        }
+        return 'express' as const;
+      })
+      .catch(() => 'express' as const);
+  }
+  return detectedModePromise;
+}
 
 export async function uploadPropertyMediaFile(
   file: File,
@@ -312,7 +339,8 @@ export async function uploadPropertyMediaFile(
   }
 
   const token = await current.getIdToken();
-  if (expressUploadUnavailable) {
+  const mode = await detectUploadTransport();
+  if (mode === 'vercel-blob' || expressUploadUnavailable) {
     return await uploadViaVercelBlob(
       file,
       mime,

@@ -369,3 +369,85 @@ test('buildPropertyDocPayload supports private Vercel Blob /api/media/view paths
   );
 });
 
+test('buildPropertyDocPayload and mapRemoteDocToManagedProperty handle plot starting and max area ranges', () => {
+  const plotRangePayload = buildPropertyDocPayload(
+    {
+      id: 'FP-24400',
+      slug: 'salem-plot-layout-fp-24400',
+      title: 'DTCP Residential Plots near Omalur',
+      locality: 'omalur',
+      street: 'Airport Main Road',
+      type: 'plot',
+      purpose: 'sale',
+      price: 900000,
+      area: 600,
+      areaMax: 2400,
+      areaUnit: 'sq ft',
+      dtcp: true,
+      lifecycleStatus: 'active',
+      image: 'plot.jpg',
+      description: 'Gated DTCP plot layout offering 600 to 2400 sq ft plots.',
+      highlights: ['DTCP approved', 'Tar roads'],
+      listedOn: '2026-06-10',
+    },
+    'uid_admin_12345',
+  );
+
+  assert.equal(plotRangePayload.area, 600);
+  assert.equal(plotRangePayload.areaMax, 2400);
+
+  const mappedPlot = mapRemoteDocToManagedProperty(plotRangePayload);
+  assert.equal(mappedPlot.area, 600);
+  assert.equal(mappedPlot.areaMax, 2400);
+
+  // Non-plot types clear areaMax automatically
+  const housePayload = buildPropertyDocPayload(
+    {
+      id: 'FP-24401',
+      slug: 'fairlands-house-fp-24401',
+      title: 'Independent House in Fairlands',
+      locality: 'fairlands',
+      street: 'Sarada College Road',
+      type: 'house',
+      purpose: 'sale',
+      price: 6500000,
+      area: 1500,
+      areaMax: 2400,
+      areaUnit: 'sq ft',
+      lifecycleStatus: 'active',
+      image: 'house.jpg',
+      description: 'Independent family home in Fairlands Salem.',
+      highlights: ['Covered parking'],
+      listedOn: '2026-06-10',
+    },
+    'uid_admin_12345',
+  );
+  assert.equal(housePayload.areaMax, null);
+
+  // Max area <= starting area is rejected for plots
+  assert.throws(() =>
+    buildPropertyDocPayload(
+      {
+        id: 'FP-24402',
+        slug: 'bad-plot-range-fp-24402',
+        title: 'Invalid Plot Range Listing',
+        locality: 'omalur',
+        street: 'Airport Main Road',
+        type: 'plot',
+        purpose: 'sale',
+        price: 900000,
+        area: 1200,
+        areaMax: 1000,
+        areaUnit: 'sq ft',
+        lifecycleStatus: 'active',
+        image: 'plot.jpg',
+        description: 'Max area smaller than starting area should fail.',
+        highlights: [],
+        listedOn: '2026-06-10',
+      },
+      'uid_admin_12345',
+    ),
+  );
+});
+
+

@@ -49,6 +49,10 @@
         "area": {
           "type": "number"
         },
+        "areaMax": {
+          "type": "number",
+          "description": "Optional maximum plot area for range listings (greater than area)."
+        },
         "areaUnit": {
           "type": "string",
           "enum": ["sq ft", "acres"]

@@ -73,10 +73,12 @@ export function RouterProvider({children}: {children: React.ReactNode}) {
         id = rawId;
       }
       requestAnimationFrame(() => {
-        const el = document.getElementById(id);
-        if (el) {
-          el.scrollIntoView({behavior: 'smooth'});
-        }
+        requestAnimationFrame(() => {
+          const el = document.getElementById(id);
+          if (el) {
+            el.scrollIntoView({behavior: 'smooth'});
+          }
+        });
       });
     } else if (!isSamePage) {
       window.scrollTo({top: 0, behavior: 'auto'});

@@ -38,7 +38,7 @@ googleProvider.setCustomParameters({
 
 async function testConnection() {
   try {
-    await getDocFromServer(doc(db, 'test', 'connection'));
+    await getDocFromServer(doc(db, 'siteSettings', 'public'));
   } catch (error) {
     if (
       typeof navigator !== 'undefined' &&
@@ -135,7 +135,7 @@ export function getFriendlyErrorMessage(
       typeof window !== 'undefined' && window.location?.hostname
         ? window.location.hostname
         : 'this domain';
-    return `Sign-in is not yet authorized for ${host}. Re-run Firebase setup or add ${host} under Firebase Console → Authentication → Settings → Authorized domains.`;
+    return `Sign-in is not yet enabled for ${host}. Add ${host} under Firebase Console → Authentication → Settings → Authorized domains.`;
   }
   if (raw.includes('popup-closed-by-user')) {
     return 'Sign-in popup was closed before completing.';

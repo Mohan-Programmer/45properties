@@ -313,10 +313,12 @@ export function PropertyDetailPage({slug}: {slug: string}) {
             <div className="rounded-2xl bg-card p-4 ring-1 ring-border">
               <Ruler className="size-5 text-leaf" aria-hidden="true" />
               <dt className="mt-3 text-xs uppercase tracking-wider text-muted-foreground">
-                Area
+                {property.type === 'plot' && property.areaMax
+                  ? 'Plot area'
+                  : 'Area'}
               </dt>
               <dd className="mt-0.5 font-semibold">
-                {formatArea(property.area, property.areaUnit)}
+                {formatArea(property.area, property.areaUnit, property.areaMax)}
               </dd>
             </div>
 
@@ -394,7 +396,7 @@ export function PropertyDetailPage({slug}: {slug: string}) {
               <div className="relative mt-3 overflow-hidden rounded-[1.5rem] bg-forestdeep ring-1 ring-border">
                 {videoError ? (
                   <div className="flex aspect-video w-full items-center justify-center px-6 text-center text-sm text-cream/80">
-                    Video walkthrough is unavailable on this server.
+                    Video walkthrough could not be loaded right now.
                   </div>
                 ) : (
                   <video
@@ -601,7 +603,7 @@ export function PropertyDetailPage({slug}: {slug: string}) {
               property.videoUrl &&
               (videoError ? (
                 <div className="flex aspect-video w-[min(90vw,48rem)] items-center justify-center rounded-xl bg-forestdeep px-6 text-center text-sm text-cream/85 shadow-2xl">
-                  Video walkthrough is unavailable on this server.
+                  Video walkthrough could not be loaded right now.
                 </div>
               ) : (
                 <video

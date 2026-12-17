@@ -615,6 +615,17 @@ export function AuthPage({variant = 'user'}: {variant?: 'user' | 'admin'}) {
               </>
             )}
           </div>
+
+          <p className="mt-4 text-center text-xs text-muted-foreground">
+            By continuing, you acknowledge our{' '}
+            <Link
+              to="/privacy-policy"
+              className="font-medium text-forest underline decoration-leaf/40 underline-offset-2 hover:text-leaf"
+            >
+              Privacy Policy
+            </Link>
+            .
+          </p>
         </div>
       </div>
     </main>

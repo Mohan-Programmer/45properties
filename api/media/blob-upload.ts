@@ -200,6 +200,15 @@ export default async function handler(
 ) {
   try {
     const blobToken = resolveBlobToken();
+
+    if (req.method === 'GET') {
+      sendJson(res, 200, {
+        mode: 'vercel-blob',
+        configured: Boolean(blobToken),
+      });
+      return;
+    }
+
     if (!blobToken) {
       sendJson(res, 503, {
         error:
@@ -251,7 +260,7 @@ export default async function handler(
     }
 
     if (req.method !== 'POST') {
-      res.setHeader('Allow', 'POST, DELETE');
+      res.setHeader('Allow', 'GET, POST, DELETE');
       sendJson(res, 405, {error: 'Method not allowed.'});
       return;
     }

@@ -371,6 +371,9 @@ export function SiteFooter() {
               >
                 {isAdmin ? 'Admin console' : 'Team login'}
               </Link>
+              <Link to="/privacy-policy" className="hover:text-sprout">
+                Privacy policy
+              </Link>
             </div>
           </div>
 
@@ -416,8 +419,13 @@ export function SiteFooter() {
           </div>
         </div>
 
-        <div className="mt-10 flex flex-col justify-between gap-4 border-t border-cream/10 pt-6 text-xs text-cream/55 sm:flex-row">
-          <p>© 2026 45 Properties, Salem. All rights reserved.</p>
+        <div className="mt-10 flex flex-col justify-between gap-4 border-t border-cream/10 pt-6 text-xs text-cream/55 sm:flex-row sm:items-center">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <p>© 2026 45 Properties, Salem. All rights reserved.</p>
+            <Link to="/privacy-policy" className="text-cream/75 hover:text-sprout">
+              Privacy Policy
+            </Link>
+          </div>
           <p>
             Listing details come from owners. Please verify patta, chitta and
             EC before you buy.

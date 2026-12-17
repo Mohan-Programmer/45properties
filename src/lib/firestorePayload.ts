@@ -137,6 +137,7 @@ export interface PropertyFormInput {
   purpose: PropertyPurpose;
   price: number | null;
   area: number;
+  areaMax?: number | null;
   areaUnit: AreaUnit;
   bhk?: number;
   facing?: string;
@@ -166,6 +167,7 @@ export function buildPropertyDocPayload(
   purpose: PropertyPurpose;
   price: number | null;
   area: number;
+  areaMax: number | null;
   areaUnit: AreaUnit;
   bhk: number | null;
   facing: string;
@@ -222,6 +224,21 @@ export function buildPropertyDocPayload(
   if (!(input.area > 0 && input.area <= 1_000_000)) {
     throw new Error('Area must be greater than 0 and up to 1,000,000.');
   }
+  const rawAreaMax = input.type === 'plot' ? input.areaMax : null;
+  const hasAreaMax =
+    rawAreaMax !== undefined &&
+    rawAreaMax !== null &&
+    !Number.isNaN(rawAreaMax);
+  if (
+    hasAreaMax &&
+    (!Number.isFinite(rawAreaMax) ||
+      rawAreaMax <= Number(input.area) ||
+      rawAreaMax > 1_000_000)
+  ) {
+    throw new Error(
+      'Maximum plot area must be greater than the starting area and up to 1,000,000.',
+    );
+  }
   if (
     input.price !== null &&
     (Number.isNaN(input.price) || input.price < 0 || input.price > 2_000_000_000)
@@ -256,7 +273,7 @@ export function buildPropertyDocPayload(
     (videoUrl.length > 320 || !VALID_VIDEO_PATH_REGEX.test(videoUrl))
   ) {
     throw new Error(
-      'Property video must be an uploaded /uploads/ video or an https:// URL.',
+      'Property video must be an uploaded video or an https:// URL.',
     );
   }
   if (
@@ -302,6 +319,7 @@ export function buildPropertyDocPayload(
     purpose: input.purpose,
     price: input.price,
     area: Number(input.area),
+    areaMax: hasAreaMax ? Number(rawAreaMax) : null,
     areaUnit: input.areaUnit,
     bhk: input.bhk ? Number(input.bhk) : null,
     facing,
@@ -447,6 +465,15 @@ export function mapRemoteDocToManagedProperty(
   const locationUrl =
     typeof docData.locationUrl === 'string' ? docData.locationUrl.trim() : '';
 
+  const area = Number(docData.area ?? 1000);
+  const areaMax =
+    docData.type === 'plot' &&
+    typeof docData.areaMax === 'number' &&
+    Number.isFinite(docData.areaMax) &&
+    docData.areaMax > area
+      ? docData.areaMax
+      : undefined;
+
   return {
     id: String(docData.id ?? ''),
     slug: String(docData.slug ?? ''),
@@ -456,7 +483,8 @@ export function mapRemoteDocToManagedProperty(
     type: (docData.type as PropertyType) || 'house',
     purpose: (docData.purpose as PropertyPurpose) || 'sale',
     price,
-    area: Number(docData.area ?? 1000),
+    area,
+    areaMax,
     areaUnit: (docData.areaUnit as AreaUnit) || 'sq ft',
     bhk: typeof docData.bhk === 'number' ? docData.bhk : undefined,
     facing: docData.facing ? String(docData.facing) : undefined,

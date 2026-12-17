@@ -146,7 +146,7 @@ export function PropertyCard({property}: {property: PropertyItem}) {
           )}
           <li className="flex items-center gap-1.5">
             <Ruler className="size-4" aria-hidden="true" />
-            {formatArea(property.area, property.areaUnit)}
+            {formatArea(property.area, property.areaUnit, property.areaMax)}
           </li>
           {property.facing && (
             <li className="flex items-center gap-1.5">
