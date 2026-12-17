@@ -1,5 +1,5 @@
-import React, {useMemo, useState} from 'react';
-import {ExternalLink, Film} from 'lucide-react';
+import React, {useEffect, useMemo, useState} from 'react';
+import {Film, Loader2} from 'lucide-react';
 import {resolveMediaUrl} from '../lib/properties';
 import {parsePropertyVideo} from '../lib/videoEmbed';
 
@@ -11,6 +11,8 @@ export interface PropertyVideoPlayerProps {
   onMediaError?: (failed: boolean) => void;
 }
 
+const resolvedShareUrlCache = new Map<string, string>();
+
 export function PropertyVideoPlayer({
   videoUrl,
   title = 'Property video walkthrough',
@@ -18,8 +20,72 @@ export function PropertyVideoPlayer({
   onOpenLightbox,
   onMediaError,
 }: PropertyVideoPlayerProps) {
-  const parsed = useMemo(() => parsePropertyVideo(videoUrl), [videoUrl]);
+  const initialParsed = useMemo(() => parsePropertyVideo(videoUrl), [videoUrl]);
+  const initialOriginal = initialParsed?.originalUrl ?? '';
+  const cachedResolved = initialOriginal
+    ? (resolvedShareUrlCache.get(initialOriginal) ?? null)
+    : null;
+
+  const [resolvedShareUrl, setResolvedShareUrl] = useState<string | null>(
+    cachedResolved,
+  );
+  const [resolvingShare, setResolvingShare] = useState<boolean>(
+    Boolean(initialParsed?.needsResolution && !cachedResolved),
+  );
   const [directError, setDirectError] = useState(false);
+
+  useEffect(() => {
+    setDirectError(false);
+
+    if (!initialParsed?.needsResolution) {
+      setResolvedShareUrl(null);
+      setResolvingShare(false);
+      return;
+    }
+
+    const cached = resolvedShareUrlCache.get(initialParsed.originalUrl);
+    if (cached) {
+      setResolvedShareUrl(cached);
+      setResolvingShare(false);
+      return;
+    }
+
+    let cancelled = false;
+    setResolvedShareUrl(null);
+    setResolvingShare(true);
+
+    fetch(
+      `/api/video/resolve?url=${encodeURIComponent(initialParsed.originalUrl)}`,
+    )
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: {resolvedUrl?: string} | null) => {
+        if (cancelled) return;
+        if (data?.resolvedUrl) {
+          resolvedShareUrlCache.set(
+            initialParsed.originalUrl,
+            data.resolvedUrl,
+          );
+          setResolvedShareUrl(data.resolvedUrl);
+        }
+      })
+      .catch(() => {
+        // Keep fallback embed URL if share resolution fails
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setResolvingShare(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [initialParsed?.needsResolution, initialParsed?.originalUrl]);
+
+  const parsed = useMemo(
+    () => parsePropertyVideo(resolvedShareUrl ?? videoUrl),
+    [resolvedShareUrl, videoUrl],
+  );
 
   if (!parsed) {
     return null;
@@ -79,21 +145,35 @@ export function PropertyVideoPlayer({
   const isLightbox = mode === 'lightbox';
   const frameWrapperClass = isLightbox
     ? parsed.isVertical
-      ? 'aspect-[9/16] h-[min(78vh,640px)] max-w-[90vw]'
+      ? 'aspect-[9/16] h-[min(82vh,680px)] max-w-[90vw]'
       : 'aspect-video w-[min(92vw,60rem)]'
     : parsed.isVertical
-      ? 'mx-auto aspect-[9/16] max-h-[520px] w-full max-w-[330px]'
+      ? 'mx-auto aspect-[9/16] max-h-[540px] w-full max-w-[304px]'
       : 'aspect-video w-full';
 
   return (
     <div
       className={
         isLightbox
-          ? 'flex flex-col items-center gap-3'
+          ? 'flex flex-col items-center justify-center'
           : 'overflow-hidden rounded-xl bg-forestdeep ring-1 ring-border'
       }
     >
-      {parsed.embedUrl ? (
+      {resolvingShare ? (
+        <div
+          className={`flex flex-col items-center justify-center gap-3 bg-forestdeep text-cream/85 ${
+            isLightbox ? 'rounded-xl shadow-2xl' : ''
+          } ${frameWrapperClass}`}
+        >
+          <Loader2
+            className="size-7 animate-spin text-sprout"
+            aria-hidden="true"
+          />
+          <p className="text-xs font-medium tracking-wide">
+            Loading {parsed.platformLabel}...
+          </p>
+        </div>
+      ) : parsed.embedUrl ? (
         <div
           className={`overflow-hidden bg-black ${
             isLightbox ? 'rounded-xl shadow-2xl' : ''
@@ -103,16 +183,14 @@ export function PropertyVideoPlayer({
             key={parsed.embedUrl}
             src={parsed.embedUrl}
             title={`${title} (${parsed.platformLabel})`}
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-            allowFullScreen
-            loading="lazy"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
             referrerPolicy="strict-origin-when-cross-origin"
             className="h-full w-full border-0"
           />
         </div>
       ) : (
         <div
-          className={`flex flex-col items-center justify-center gap-3 px-6 py-10 text-center text-cream ${
+          className={`flex flex-col items-center justify-center gap-2 px-6 py-10 text-center text-cream ${
             isLightbox
               ? 'aspect-video w-[min(90vw,42rem)] rounded-xl bg-forestdeep shadow-2xl'
               : 'aspect-video w-full'
@@ -121,50 +199,15 @@ export function PropertyVideoPlayer({
           <div className="flex size-12 items-center justify-center rounded-full bg-sprout/20 text-sprout">
             <Film className="size-6" aria-hidden="true" />
           </div>
-          <p className="font-display text-xl font-semibold">
-            {parsed.platformLabel}
+          <p className="font-display text-lg font-semibold">
+            {parsed.platformLabel} video unavailable
           </p>
           <p className="max-w-md text-xs leading-relaxed text-cream/75">
-            This share link opens directly on {parsed.platformLabel} so visitors
-            can watch the walkthrough seamlessly.
+            Use a specific {parsed.platformLabel} video, Reel, or Shorts URL to
+            play it directly inside this player.
           </p>
-          {parsed.externalUrl && (
-            <a
-              href={parsed.externalUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-1 inline-flex items-center gap-2 rounded-full bg-sprout px-5 py-2.5 text-xs font-semibold text-forestdeep hover:bg-sproutlight"
-            >
-              Watch on {parsed.platformLabel}
-              <ExternalLink className="size-3.5" aria-hidden="true" />
-            </a>
-          )}
         </div>
       )}
-
-      <div
-        className={`flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-xs ${
-          isLightbox
-            ? 'w-full rounded-full bg-black/60 text-cream'
-            : 'border-t border-white/10 bg-forestdeep/95 text-cream/85'
-        }`}
-      >
-        <span className="inline-flex items-center gap-1.5 font-semibold text-sprout">
-          <Film className="size-3.5" aria-hidden="true" />
-          {parsed.platformLabel}
-        </span>
-        {parsed.externalUrl && (
-          <a
-            href={parsed.externalUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 font-semibold text-cream underline decoration-cream/40 underline-offset-2 hover:text-sprout"
-          >
-            Open on {parsed.platformLabel}
-            <ExternalLink className="size-3" aria-hidden="true" />
-          </a>
-        )}
-      </div>
     </div>
   );
 }

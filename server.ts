@@ -15,6 +15,7 @@ import {
   normalizeMimeType,
   validateMediaMagicBytes,
 } from './src/lib/mediaValidation.ts';
+import {resolveSocialShareUrl} from './src/lib/socialShareResolve.ts';
 
 const PORT = Number(process.env.PORT || 3000);
 const IS_PROD = process.env.NODE_ENV === 'production';
@@ -119,6 +120,21 @@ async function createApp() {
   // Media upload transport capability check (avoids client 404 probe on serverless deployments)
   app.get('/api/media/blob-upload', (_req: Request, res: Response) => {
     res.json({mode: 'express', configured: true});
+  });
+
+  // Resolve Facebook/Instagram short share links to canonical playable URLs
+  app.get('/api/video/resolve', async (req: Request, res: Response) => {
+    const rawUrl = typeof req.query.url === 'string' ? req.query.url.trim() : '';
+    if (!rawUrl) {
+      res.status(400).json({error: 'Missing url parameter.'});
+      return;
+    }
+    const resolvedUrl = await resolveSocialShareUrl(rawUrl);
+    if (!resolvedUrl) {
+      res.status(400).json({error: 'Unsupported share URL.'});
+      return;
+    }
+    res.json({resolvedUrl});
   });
 
   // Serve or cleanly fall back for Vercel Blob media proxy URLs during local Express dev/prod runs

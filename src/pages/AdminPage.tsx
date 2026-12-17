@@ -500,6 +500,33 @@ export function AdminPage() {
         !Number.isNaN(editingProperty.areaMax)
           ? Number(editingProperty.areaMax)
           : null;
+      let finalVideoUrl = (editingProperty.videoUrl ?? '').trim();
+      const parsedVideo = parsePropertyVideo(finalVideoUrl);
+      if (parsedVideo?.needsResolution) {
+        try {
+          const resolveResp = await fetch(
+            `/api/video/resolve?url=${encodeURIComponent(finalVideoUrl)}`,
+            {signal: AbortSignal.timeout(4500)},
+          );
+          if (resolveResp.ok) {
+            const resolvedData = (await resolveResp.json()) as {
+              resolvedUrl?: string;
+            };
+            const candidate = (resolvedData.resolvedUrl ?? '').trim();
+            if (
+              candidate &&
+              candidate.length <= 320 &&
+              /^https?:\/\//i.test(candidate) &&
+              parsePropertyVideo(candidate)?.embedUrl
+            ) {
+              finalVideoUrl = candidate;
+            }
+          }
+        } catch {
+          // Keep original share URL; PropertyVideoPlayer also resolves client-side
+        }
+      }
+
       const nextPayload: PropertyFormInput = {
         ...editingProperty,
         areaMax: cleanAreaMax,
@@ -521,7 +548,7 @@ export function AdminPage() {
             ].filter(Boolean),
           ),
         ).slice(0, 10),
-        videoUrl: (editingProperty.videoUrl ?? '').trim(),
+        videoUrl: finalVideoUrl,
         locationUrl: (editingProperty.locationUrl ?? '').trim(),
       };
       await savePropertyListing(nextPayload);
@@ -2277,7 +2304,8 @@ export function AdminPage() {
                     </p>
                     <p className="mt-0.5 text-xs text-muted-foreground">
                       Upload MP4, WebM, or MOV (up to 50 MB), or paste a
-                      YouTube, Instagram, or Facebook video link.
+                      YouTube, Instagram, or Facebook video URL to play on the
+                      website.
                     </p>
                   </div>
                   <div className="flex items-center gap-2">
@@ -2361,7 +2389,7 @@ export function AdminPage() {
                     if (!parsed) {
                       return (
                         <p className="mt-1.5 text-[11px] font-medium text-destructive">
-                          Enter a valid https:// link from YouTube, Instagram,
+                          Enter a valid https:// URL from YouTube, Instagram,
                           Facebook, or a hosted video file.
                         </p>
                       );
@@ -2369,13 +2397,9 @@ export function AdminPage() {
                     return (
                       <p className="mt-1.5 text-[11px] font-medium text-leaf">
                         Detected: {parsed.platformLabel}
-                        {parsed.embedUrl
-                          ? ' · Embedded player ready'
-                          : parsed.externalUrl
-                            ? parsed.platform === 'facebook'
-                              ? ' · Direct watch card ready'
-                              : ' · Video link ready'
-                            : ''}
+                        {parsed.embedUrl || parsed.needsResolution
+                          ? ' · Plays directly on website'
+                          : ' · Paste a specific video, Reel, or Shorts URL'}
                       </p>
                     );
                   })()}

@@ -39,8 +39,14 @@ import {Link, useRouter} from '../components/RouterLink';
 
 export function PropertyDetailPage({slug}: {slug: string}) {
   const {navigate} = useRouter();
-  const {publicProperties, siteSettings, user, savedIds, toggleSaveProperty} =
-    useFirebase();
+  const {
+    publicProperties,
+    siteSettings,
+    user,
+    savedIds,
+    toggleSaveProperty,
+    loadingCatalog,
+  } = useFirebase();
 
   const property = useMemo(
     () => publicProperties.find((p) => p.slug === slug),
@@ -119,6 +125,16 @@ export function PropertyDetailPage({slug}: {slug: string}) {
       window.removeEventListener('keydown', handleKeyDown);
     };
   }, [gallery.length, lightbox]);
+
+  if (!property && loadingCatalog) {
+    return (
+      <div className="mx-auto max-w-content px-4 py-20 text-center sm:px-6">
+        <p className="text-sm font-medium text-muted-foreground">
+          Loading property details...
+        </p>
+      </div>
+    );
+  }
 
   if (!property) {
     return (
