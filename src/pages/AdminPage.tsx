@@ -57,7 +57,9 @@ import {
   type PropertyPurpose,
   type PropertyType,
 } from '../lib/properties';
+import {parsePropertyVideo} from '../lib/videoEmbed';
 import {useFirebase} from '../components/FirebaseContext';
+import {PropertyVideoPlayer} from '../components/PropertyVideoPlayer';
 import {Link, useRouter} from '../components/RouterLink';
 
 type AdminTab = 'listings' | 'visits' | 'website' | 'team';
@@ -140,7 +142,6 @@ export function AdminPage() {
   const [videoProgress, setVideoProgress] = useState(0);
   const [mediaError, setMediaError] = useState('');
   const [photoUrlDraft, setPhotoUrlDraft] = useState('');
-  const [videoPreviewError, setVideoPreviewError] = useState(false);
   const [sessionUploads, setSessionUploads] = useState<string[]>([]);
   const [claimingAdmin, setClaimingAdmin] = useState(false);
 
@@ -240,7 +241,6 @@ export function AdminPage() {
     setVideoProgress(0);
     setMediaError('');
     setPhotoUrlDraft('');
-    setVideoPreviewError(false);
     setSessionUploads([]);
   };
 
@@ -1045,7 +1045,9 @@ export function AdminPage() {
                                 <span className="font-mono text-[11px] font-medium text-leaf">
                                   {prop.id}
                                   {photoCount > 1 ? ` · ${photoCount} photos` : ''}
-                                  {prop.videoUrl ? ' · Video' : ''}
+                                  {prop.videoUrl
+                                    ? ` · ${parsePropertyVideo(prop.videoUrl)?.platformLabel ?? 'Video'}`
+                                    : ''}
                                   {prop.locationUrl ? ' · Map pin' : ''}
                                 </span>
                             <p className="max-w-xs truncate font-semibold text-forest">
@@ -2274,7 +2276,8 @@ export function AdminPage() {
                       Property Walkthrough Video (optional)
                     </p>
                     <p className="mt-0.5 text-xs text-muted-foreground">
-                      MP4, WebM, or MOV from your computer or phone · up to 50 MB.
+                      Upload MP4, WebM, or MOV (up to 50 MB), or paste a
+                      YouTube, Instagram, or Facebook video link.
                     </p>
                   </div>
                   <div className="flex items-center gap-2">
@@ -2315,28 +2318,21 @@ export function AdminPage() {
                   </div>
                 )}
 
-                {editingProperty.videoUrl &&
-                  (videoPreviewError ? (
-                    <div className="mt-3 flex aspect-video w-full items-center justify-center rounded-xl bg-forestdeep px-4 text-center text-xs text-cream/80 ring-1 ring-border">
-                      Video file could not be loaded. Upload a replacement or remove it.
-                    </div>
-                  ) : (
-                    <video
+                {editingProperty.videoUrl && (
+                  <div className="mt-3">
+                    <PropertyVideoPlayer
                       key={editingProperty.videoUrl}
-                      src={resolveMediaUrl(editingProperty.videoUrl)}
-                      controls
-                      playsInline
-                      preload="metadata"
-                      onLoadedMetadata={() => setVideoPreviewError(false)}
-                      onError={() => setVideoPreviewError(true)}
-                      className="mt-3 aspect-video w-full rounded-xl bg-forestdeep object-contain ring-1 ring-border"
+                      videoUrl={editingProperty.videoUrl}
+                      title={editingProperty.title || 'Property walkthrough'}
+                      mode="preview"
                     />
-                  ))}
+                  </div>
+                )}
 
                 <div className="mt-3">
                   <input
                     type="url"
-                    aria-label="Hosted video URL"
+                    aria-label="YouTube, Instagram, Facebook, or hosted video URL"
                     maxLength={320}
                     value={
                       editingProperty.videoUrl?.startsWith('/uploads/') ||
@@ -2345,14 +2341,44 @@ export function AdminPage() {
                         : (editingProperty.videoUrl ?? '')
                     }
                     onChange={(e) => {
-                      setVideoPreviewError(false);
                       setEditingProperty((p) =>
                         p ? {...p, videoUrl: e.target.value} : p,
                       );
                     }}
-                    placeholder="Or paste hosted MP4/WebM video URL (https://...)"
+                    placeholder="Paste YouTube, Instagram, Facebook, or MP4 video URL (https://...)"
                     className="h-10 w-full rounded-xl border border-input bg-cream px-3 text-xs focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40"
                   />
+                  {(() => {
+                    const raw = (editingProperty.videoUrl ?? '').trim();
+                    if (
+                      !raw ||
+                      raw.startsWith('/uploads/') ||
+                      raw.startsWith('/api/media/view?')
+                    ) {
+                      return null;
+                    }
+                    const parsed = parsePropertyVideo(raw);
+                    if (!parsed) {
+                      return (
+                        <p className="mt-1.5 text-[11px] font-medium text-destructive">
+                          Enter a valid https:// link from YouTube, Instagram,
+                          Facebook, or a hosted video file.
+                        </p>
+                      );
+                    }
+                    return (
+                      <p className="mt-1.5 text-[11px] font-medium text-leaf">
+                        Detected: {parsed.platformLabel}
+                        {parsed.embedUrl
+                          ? ' · Embedded player ready'
+                          : parsed.externalUrl
+                            ? parsed.platform === 'facebook'
+                              ? ' · Direct watch card ready'
+                              : ' · Video link ready'
+                            : ''}
+                      </p>
+                    );
+                  })()}
                 </div>
               </div>
 

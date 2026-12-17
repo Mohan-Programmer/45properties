@@ -34,6 +34,7 @@ import {
 import {getFriendlyErrorMessage} from '../lib/firebase';
 import {useFirebase} from '../components/FirebaseContext';
 import {PropertyCard} from '../components/PropertyCard';
+import {PropertyVideoPlayer} from '../components/PropertyVideoPlayer';
 import {Link, useRouter} from '../components/RouterLink';
 
 export function PropertyDetailPage({slug}: {slug: string}) {
@@ -399,25 +400,14 @@ export function PropertyDetailPage({slug}: {slug: string}) {
                 )}
               </div>
               <div className="relative mt-3 overflow-hidden rounded-[1.5rem] bg-forestdeep ring-1 ring-border">
-                {videoError ? (
-                  <div className="flex aspect-video w-full items-center justify-center px-6 text-center text-sm text-cream/80">
-                    Video walkthrough could not be loaded right now.
-                  </div>
-                ) : (
-                  <video
-                    src={resolveMediaUrl(property.videoUrl)}
-                    controls
-                    playsInline
-                    preload="metadata"
-                    onError={() => setVideoError(true)}
-                    onClick={(e) => {
-                      e.preventDefault();
-                      e.currentTarget.pause();
-                      setLightbox({type: 'video'});
-                    }}
-                    className="aspect-video w-full cursor-pointer object-contain"
-                  />
-                )}
+                <PropertyVideoPlayer
+                  key={property.videoUrl}
+                  videoUrl={property.videoUrl}
+                  title={property.title}
+                  mode="inline"
+                  onOpenLightbox={() => setLightbox({type: 'video'})}
+                  onMediaError={setVideoError}
+                />
               </div>
             </div>
           )}
@@ -621,21 +611,15 @@ export function PropertyDetailPage({slug}: {slug: string}) {
                 )}
               </div>
             ) : (
-              property.videoUrl &&
-              (videoError ? (
-                <div className="flex aspect-video w-[min(90vw,48rem)] items-center justify-center rounded-xl bg-forestdeep px-6 text-center text-sm text-cream/85 shadow-2xl">
-                  Video walkthrough could not be loaded right now.
-                </div>
-              ) : (
-                <video
-                  src={resolveMediaUrl(property.videoUrl)}
-                  controls
-                  autoPlay
-                  playsInline
-                  onError={() => setVideoError(true)}
-                  className="h-auto max-h-[84vh] w-auto max-w-[94vw] rounded-xl bg-black object-contain shadow-2xl"
+              property.videoUrl && (
+                <PropertyVideoPlayer
+                  key={property.videoUrl}
+                  videoUrl={property.videoUrl}
+                  title={property.title}
+                  mode="lightbox"
+                  onMediaError={setVideoError}
                 />
-              ))
+              )
             )}
           </div>
         </div>
