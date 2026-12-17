@@ -379,7 +379,8 @@ test('buildPropertyDocPayload and mapRemoteDocToManagedProperty handle plot star
       street: 'Airport Main Road',
       type: 'plot',
       purpose: 'sale',
-      price: 900000,
+      price: 1800,
+      priceType: 'per_sqft',
       area: 600,
       areaMax: 2400,
       areaUnit: 'sq ft',
@@ -395,10 +396,12 @@ test('buildPropertyDocPayload and mapRemoteDocToManagedProperty handle plot star
 
   assert.equal(plotRangePayload.area, 600);
   assert.equal(plotRangePayload.areaMax, 2400);
+  assert.equal(plotRangePayload.priceType, 'per_sqft');
 
   const mappedPlot = mapRemoteDocToManagedProperty(plotRangePayload);
   assert.equal(mappedPlot.area, 600);
   assert.equal(mappedPlot.areaMax, 2400);
+  assert.equal(mappedPlot.priceType, 'per_sqft');
 
   // Non-plot types clear areaMax automatically
   const housePayload = buildPropertyDocPayload(

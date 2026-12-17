@@ -1,5 +1,6 @@
-import React, {useState} from 'react';
+import React, {useMemo, useState} from 'react';
 import {
+  ArrowLeft,
   ArrowRight,
   BadgeCheck,
   Building2,
@@ -16,11 +17,15 @@ import {
 } from 'lucide-react';
 import {
   LOCALITIES,
+  TYPE_LABELS,
+  formatArea,
   formatPrice,
+  formatUnitRate,
   getCoveredLocalityCount,
   getLocalityCounts,
   getLocalityMeta,
   handlePropertyImageError,
+  parseLatLngFromMapsUrl,
   resolveMediaUrl,
 } from '../lib/properties';
 import {useFirebase} from './FirebaseContext';
@@ -132,7 +137,11 @@ export function HeroSection() {
                   {getLocalityMeta(spotlightHouse.locality).name}
                 </span>
                 <span className="font-display text-xl font-semibold text-forest">
-                  {formatPrice(spotlightHouse.price, spotlightHouse.purpose)}
+                  {formatPrice(
+                    spotlightHouse.price,
+                    spotlightHouse.purpose,
+                    spotlightHouse.priceType,
+                  )}
                 </span>
               </div>
             </div>
@@ -378,10 +387,6 @@ export function SpotlightSection() {
             <h2 className="mt-4 font-display text-3xl font-semibold leading-tight sm:text-4xl">
               {siteSettings.spotlightTitle || spotlightListing.title}
             </h2>
-            <p className="mt-3 leading-relaxed text-muted-foreground">
-              {siteSettings.spotlightDescription ||
-                spotlightListing.description}
-            </p>
             {spotlightListing.highlights.length > 0 && (
               <ul className="mt-6 grid grid-cols-2 gap-2.5 text-sm">
                 {spotlightListing.highlights.slice(0, 6).map((item) => (
@@ -410,6 +415,7 @@ export function SpotlightSection() {
                   formatPrice(
                     spotlightListing.price,
                     spotlightListing.purpose,
+                    spotlightListing.priceType,
                   )}
               </span>
             </div>
@@ -446,7 +452,7 @@ export function RentalsDeskSection() {
     rentalProperties.find((p) => p.featured) ?? rentalProperties[0];
 
   return (
-    <section className="relative mt-24 overflow-hidden bg-forest text-cream">
+    <section className="relative overflow-hidden bg-forest text-cream">
       <div
         className="leaf-pattern absolute inset-0 opacity-50"
         aria-hidden="true"
@@ -520,7 +526,11 @@ export function RentalsDeskSection() {
                 Available now
               </p>
               <p className="mt-1 font-display text-2xl font-semibold text-forest">
-                {formatPrice(featuredRental.price, featuredRental.purpose)}
+                {formatPrice(
+                  featuredRental.price,
+                  featuredRental.purpose,
+                  featuredRental.priceType,
+                )}
               </p>
               <p className="mt-1 text-sm text-muted-foreground">
                 {featuredRental.bhk ? `${featuredRental.bhk} BHK · ` : ''}
@@ -686,12 +696,35 @@ export function CategoriesSection() {
 
 export function MapSection() {
   const {publicProperties} = useFirebase();
-  const mappedProperties = publicProperties.filter((p) => Boolean(p.locationUrl));
+  const mappedProperties = useMemo(
+    () => publicProperties.filter((p) => Boolean(p.locationUrl)),
+    [publicProperties],
+  );
+  const pinnedProperties = useMemo(
+    () =>
+      mappedProperties.filter(
+        (p) => parseLatLngFromMapsUrl(p.locationUrl) !== null,
+      ),
+    [mappedProperties],
+  );
+  const [selectedPropertyId, setSelectedPropertyId] = useState<string | null>(
+    null,
+  );
+
+  const selectedProperty = useMemo(
+    () =>
+      mappedProperties.find((p) => p.id === selectedPropertyId) ?? null,
+    [mappedProperties, selectedPropertyId],
+  );
+
+  const selectedUnitRate = selectedProperty
+    ? formatUnitRate(selectedProperty)
+    : null;
 
   return (
     <section
       id="map"
-      className="mx-auto max-w-content scroll-mt-24 px-4 sm:px-6"
+      className="mx-auto max-w-content scroll-mt-24 px-4 pb-24 sm:px-6"
     >
       <div className="grid overflow-hidden rounded-[2rem] bg-card ring-1 ring-border lg:grid-cols-[1.6fr_1fr]">
         <div className="relative bg-forestdeep p-6 text-cream sm:p-8">
@@ -702,14 +735,20 @@ export function MapSection() {
             Pick a place on the map
           </h3>
           <div className="mt-6">
-            <SalemMap properties={publicProperties} />
+            <SalemMap
+              properties={publicProperties}
+              selectedPropertyId={selectedPropertyId}
+              onSelectProperty={(prop) =>
+                setSelectedPropertyId(prop ? prop.id : null)
+              }
+            />
           </div>
           <p className="mt-3 text-xs text-cream/65">
-            {mappedProperties.length > 0
-              ? `Showing Salem and ${mappedProperties.length} ${
-                  mappedProperties.length === 1 ? 'listing' : 'listings'
-                } with Google Maps locations.`
-              : 'Showing Salem as the default location. Property pins appear here when Google Maps locations are added.'}
+            {pinnedProperties.length > 0
+              ? `Hover any home icon to preview or click it to view full property details (${pinnedProperties.length} pinned ${
+                  pinnedProperties.length === 1 ? 'listing' : 'listings'
+                }).`
+              : 'Exact property locations appear here once our team adds a verified Google Maps pin.'}
           </p>
         </div>
 
@@ -717,63 +756,236 @@ export function MapSection() {
           className="flex max-h-[640px] flex-col p-6"
           aria-live="polite"
         >
-          <p className="text-sm font-semibold text-forest">
-            {mappedProperties.length > 0
-              ? 'Properties with map locations'
-              : 'Default location'}
-          </p>
-          <div className="mt-4 flex flex-1 flex-col gap-4 overflow-y-auto">
-            {mappedProperties.length > 0 ? (
-              <ul className="space-y-2.5">
-                {mappedProperties.slice(0, 6).map((prop) => (
-                  <li
-                    key={prop.id}
-                    className="rounded-2xl bg-sage/50 p-3.5 ring-1 ring-border"
-                  >
-                    <Link
-                      to={`/property/${prop.slug}`}
-                      className="block font-semibold text-forest hover:text-leaf"
-                    >
-                      {prop.title}
-                    </Link>
-                    <p className="mt-0.5 text-xs text-muted-foreground">
-                      {getLocalityMeta(prop.locality).name} ·{' '}
-                      {formatPrice(prop.price, prop.purpose)}
+          {selectedProperty ? (
+            <div className="flex flex-1 flex-col gap-4 overflow-y-auto">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-semibold uppercase tracking-[0.2em] text-leaf">
+                  Selected property
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setSelectedPropertyId(null)}
+                  className="inline-flex items-center gap-1 rounded-full bg-sage px-3 py-1 text-xs font-semibold text-forest hover:bg-forest hover:text-cream"
+                >
+                  <ArrowLeft className="size-3" aria-hidden="true" />
+                  All map listings
+                </button>
+              </div>
+
+              <div className="overflow-hidden rounded-2xl bg-sage/40 ring-1 ring-border">
+                <div className="relative h-44 w-full">
+                  <img
+                    src={resolveMediaUrl(selectedProperty.image)}
+                    alt={selectedProperty.title}
+                    referrerPolicy="no-referrer"
+                    onError={(e) =>
+                      handlePropertyImageError(
+                        e.currentTarget,
+                        selectedProperty.type,
+                      )
+                    }
+                    className="h-full w-full object-cover"
+                  />
+                  <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
+                    <span className="rounded-full bg-forestdeep/85 px-2.5 py-0.5 text-[11px] font-semibold text-cream">
+                      {TYPE_LABELS[selectedProperty.type]}
+                    </span>
+                    {selectedProperty.dtcp && (
+                      <span className="rounded-full bg-sprout px-2.5 py-0.5 text-[11px] font-semibold text-forestdeep">
+                        DTCP
+                      </span>
+                    )}
+                    {selectedProperty.rera && (
+                      <span className="rounded-full bg-cream px-2.5 py-0.5 text-[11px] font-semibold text-forest">
+                        RERA
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                <div className="p-4">
+                  <p className="text-xs font-semibold text-leaf">
+                    {getLocalityMeta(selectedProperty.locality).name}
+                    {selectedProperty.street
+                      ? ` · ${selectedProperty.street}`
+                      : ''}
+                  </p>
+                  <h4 className="mt-1 font-display text-xl font-semibold leading-snug text-forest">
+                    {selectedProperty.title}
+                  </h4>
+
+                  <div className="mt-3 flex flex-wrap items-baseline justify-between gap-2 border-t border-border pt-3">
+                    <div>
+                      <p className="font-display text-2xl font-semibold text-forest">
+                        {formatPrice(
+                          selectedProperty.price,
+                          selectedProperty.purpose,
+                          selectedProperty.priceType,
+                        )}
+                      </p>
+                      {selectedUnitRate && (
+                        <p className="text-xs text-muted-foreground">
+                          {selectedUnitRate}
+                        </p>
+                      )}
+                    </div>
+                    <div className="text-right text-xs font-medium text-muted-foreground">
+                      <p>
+                        {formatArea(
+                          selectedProperty.area,
+                          selectedProperty.areaUnit,
+                          selectedProperty.areaMax,
+                        )}
+                      </p>
+                      {selectedProperty.facing && (
+                        <p>{selectedProperty.facing} facing</p>
+                      )}
+                    </div>
+                  </div>
+
+                  {selectedProperty.description && (
+                    <p className="mt-3 line-clamp-3 text-xs leading-relaxed text-muted-foreground">
+                      {selectedProperty.description}
                     </p>
-                    {prop.locationUrl && (
+                  )}
+
+                  {selectedProperty.highlights.length > 0 && (
+                    <ul className="mt-3 grid grid-cols-2 gap-1.5 text-xs text-forest">
+                      {selectedProperty.highlights.slice(0, 4).map((item) => (
+                        <li
+                          key={item}
+                          className="flex items-center gap-1.5 truncate"
+                        >
+                          <BadgeCheck
+                            className="size-3.5 shrink-0 text-leaf"
+                            aria-hidden="true"
+                          />
+                          <span className="truncate">{item}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    <Link
+                      to={`/property/${selectedProperty.slug}`}
+                      className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full bg-forest px-4 py-2.5 text-xs font-semibold text-cream hover:bg-leaf"
+                    >
+                      View full property
+                      <ArrowRight className="size-3.5" aria-hidden="true" />
+                    </Link>
+                    {selectedProperty.locationUrl && (
                       <a
-                        href={prop.locationUrl}
+                        href={selectedProperty.locationUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-leaf hover:text-forest"
+                        className="inline-flex items-center justify-center gap-1 rounded-full bg-card px-3.5 py-2.5 text-xs font-semibold text-forest ring-1 ring-border hover:bg-sage"
                       >
-                        Open in Google Maps
+                        Maps
                         <ExternalLink className="size-3" aria-hidden="true" />
                       </a>
                     )}
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <div className="rounded-2xl bg-sage/50 p-4">
-                <p className="flex items-center gap-2 font-semibold text-forest">
-                  <MapPin className="size-4 text-leaf" aria-hidden="true" />
-                  Salem, Tamil Nadu
-                </p>
-                <p className="mt-2 text-sm text-muted-foreground">
-                  No property-specific Google Maps links have been added yet, so
-                  the map defaults to Salem.
-                </p>
+                  </div>
+                </div>
               </div>
-            )}
-            <Link
-              to="/properties"
-              className="mt-auto inline-flex w-full items-center justify-center gap-2 rounded-full bg-forest px-5 py-3 text-sm font-semibold text-cream hover:bg-leaf"
-            >
-              Browse all {publicProperties.length} listings
-              <ArrowRight className="size-4" aria-hidden="true" />
-            </Link>
-          </div>
+            </div>
+          ) : (
+            <>
+              <p className="text-sm font-semibold text-forest">
+                Properties with map locations
+              </p>
+              <div className="mt-4 flex flex-1 flex-col gap-4 overflow-y-auto">
+                {mappedProperties.length > 0 ? (
+                  <ul className="space-y-2.5">
+                    {mappedProperties.slice(0, 6).map((prop) => {
+                      const hasCoords =
+                        parseLatLngFromMapsUrl(prop.locationUrl) !== null;
+                      return (
+                        <li
+                          key={prop.id}
+                          className="rounded-2xl bg-sage/50 p-3.5 ring-1 ring-border"
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <button
+                              type="button"
+                              onClick={() => setSelectedPropertyId(prop.id)}
+                              className="text-left font-semibold text-forest hover:text-leaf"
+                            >
+                              {prop.title}
+                            </button>
+                            {hasCoords && (
+                              <span className="shrink-0 rounded-full bg-card px-2 py-0.5 text-[10px] font-semibold text-leaf ring-1 ring-border">
+                                Pinned
+                              </span>
+                            )}
+                          </div>
+                          <p className="mt-0.5 text-xs text-muted-foreground">
+                            {getLocalityMeta(prop.locality).name} ·{' '}
+                            {formatPrice(
+                              prop.price,
+                              prop.purpose,
+                              prop.priceType,
+                            )}{' '}
+                            ·{' '}
+                            {formatArea(
+                              prop.area,
+                              prop.areaUnit,
+                              prop.areaMax,
+                            )}
+                          </p>
+                          <div className="mt-2 flex flex-wrap items-center gap-3">
+                            <button
+                              type="button"
+                              onClick={() => setSelectedPropertyId(prop.id)}
+                              className="inline-flex items-center gap-1 text-xs font-semibold text-forest underline hover:text-leaf"
+                            >
+                              View details
+                            </button>
+                            {prop.locationUrl && (
+                              <a
+                                href={prop.locationUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 text-xs font-semibold text-leaf hover:text-forest"
+                              >
+                                Open in Google Maps
+                                <ExternalLink
+                                  className="size-3"
+                                  aria-hidden="true"
+                                />
+                              </a>
+                            )}
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                ) : (
+                  <div className="rounded-2xl bg-sage/45 p-5 ring-1 ring-border">
+                    <div className="flex items-center gap-2 text-sm font-semibold text-forest">
+                      <MapPin
+                        className="size-4 shrink-0 text-leaf"
+                        aria-hidden="true"
+                      />
+                      No property map locations yet
+                    </div>
+                    <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+                      Only verified property locations added by our team are
+                      pinned on this map. Check back soon or browse all live
+                      Salem listings below.
+                    </p>
+                  </div>
+                )}
+                <Link
+                  to="/properties"
+                  className="mt-auto inline-flex w-full items-center justify-center gap-2 rounded-full bg-forest px-5 py-3 text-sm font-semibold text-cream hover:bg-leaf"
+                >
+                  Browse all {publicProperties.length} listings
+                  <ArrowRight className="size-4" aria-hidden="true" />
+                </Link>
+              </div>
+            </>
+          )}
         </aside>
       </div>
     </section>

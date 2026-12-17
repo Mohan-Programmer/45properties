@@ -22,6 +22,7 @@ import {
   TYPE_LABELS,
   buildWhatsappListingUrl,
   formatArea,
+  formatCompactRupees,
   formatListedDate,
   formatPrice,
   formatUnitRate,
@@ -139,7 +140,11 @@ export function PropertyDetailPage({slug}: {slug: string}) {
   }
 
   const locality = getLocalityMeta(property.locality);
-  const priceLabel = formatPrice(property.price, property.purpose);
+  const priceLabel = formatPrice(
+    property.price,
+    property.purpose,
+    property.priceType,
+  );
   const unitRate = formatUnitRate(property);
   const isSaved = savedIds.has(property.id);
   const safePhotoIdx =
@@ -423,7 +428,11 @@ export function PropertyDetailPage({slug}: {slug: string}) {
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="text-sm text-cream/70">
-                  {property.purpose === 'rent' ? 'Monthly rent' : 'Asking price'}
+                  {property.purpose === 'rent'
+                    ? 'Monthly rent'
+                    : property.priceType === 'per_sqft'
+                      ? 'Price per sq ft'
+                      : 'Asking price'}
                 </p>
                 <p className="mt-1 font-display text-4xl font-semibold">
                   {priceLabel}
@@ -447,8 +456,20 @@ export function PropertyDetailPage({slug}: {slug: string}) {
                 {isSaved ? 'Saved' : 'Save'}
               </button>
             </div>
-            {unitRate && (
+            {unitRate ? (
               <p className="mt-1 text-sm text-sprout">{unitRate}</p>
+            ) : (
+              property.price != null &&
+              property.purpose !== 'rent' &&
+              property.priceType === 'per_sqft' &&
+              property.area > 0 &&
+              property.areaUnit === 'sq ft' && (
+                <p className="mt-1 text-sm text-sprout">
+                  {property.areaMax && property.areaMax > property.area
+                    ? `Est. total: ${formatCompactRupees(property.price * property.area)} – ${formatCompactRupees(property.price * property.areaMax)}`
+                    : `Est. total: ${formatCompactRupees(property.price * property.area)}`}
+                </p>
+              )
             )}
             {saveError && (
               <p

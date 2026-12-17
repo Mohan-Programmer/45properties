@@ -28,11 +28,11 @@ export function HomePage() {
       <HeroSection />
       <SearchBarCard />
       <SpotlightSection />
+      <HandpickedSection />
+      <MapSection />
       <RentalsDeskSection />
       <StatsStrip />
       <CategoriesSection />
-      <MapSection />
-      <HandpickedSection />
       <FarmCompareSection />
       <NeighbourhoodsSection />
       <PlotRateBoardSection />

@@ -262,7 +262,7 @@ export function FarmCompareSection() {
                           </span>
                           <span className="block text-xs text-muted-foreground">
                             {farm.area} {farm.areaUnit} ·{' '}
-                            {formatPrice(farm.price, farm.purpose)}
+                            {formatPrice(farm.price, farm.purpose, farm.priceType)}
                           </span>
                         </span>
                         <span
@@ -349,7 +349,7 @@ export function FarmCompareSection() {
                         key={farm.id}
                         className="p-4 font-semibold text-forest"
                       >
-                        {formatPrice(farm.price, farm.purpose)}
+                        {formatPrice(farm.price, farm.purpose, farm.priceType)}
                       </td>
                     ))}
                   </tr>

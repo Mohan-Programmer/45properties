@@ -1,11 +1,15 @@
 export type PropertyPurpose = 'sale' | 'rent';
 export type PropertyType = 'house' | 'apartment' | 'plot' | 'farm' | 'commercial';
 export type AreaUnit = 'sq ft' | 'acres';
+export type PriceType = 'total' | 'per_sqft';
 
 export interface LocalityMeta {
   slug: string;
   name: string;
   tamil: string;
+  lat: number;
+  lng: number;
+  summary: string;
 }
 
 export interface PropertyItem {
@@ -17,6 +21,7 @@ export interface PropertyItem {
   locality: string;
   street: string;
   price: number | null;
+  priceType?: PriceType;
   area: number;
   areaMax?: number;
   areaUnit: AreaUnit;
@@ -61,34 +66,134 @@ export const COMPANY = {
 };
 
 export const LOCALITIES: LocalityMeta[] = [
-  {slug: 'fairlands', name: 'Fairlands', tamil: 'ஃபேர்லேண்ட்ஸ்'},
-  {slug: 'hasthampatti', name: 'Hasthampatti', tamil: 'ஹஸ்தம்பட்டி'},
-  {slug: 'alagapuram', name: 'Alagapuram', tamil: 'அழகபுரம்'},
-  {slug: 'suramangalam', name: 'Suramangalam', tamil: 'சூரமங்கலம்'},
-  {slug: 'five-roads', name: 'Five Roads', tamil: 'ஐந்து ரோடு'},
-  {slug: 'ammapet', name: 'Ammapet', tamil: 'அம்மாபேட்டை'},
-  {slug: 'kondalampatti', name: 'Kondalampatti', tamil: 'கொண்டலாம்பட்டி'},
-  {slug: 'gugai', name: 'Gugai', tamil: 'குகை'},
-  {slug: 'kitchipalayam', name: 'Kitchipalayam', tamil: 'கிச்சிப்பாளையம்'},
+  {
+    slug: 'fairlands',
+    name: 'Fairlands',
+    tamil: 'ஃபேர்லேண்ட்ஸ்',
+    lat: 11.6741,
+    lng: 78.1412,
+    summary: 'Quiet residential avenues near Sarada College and Five Roads.',
+  },
+  {
+    slug: 'hasthampatti',
+    name: 'Hasthampatti',
+    tamil: 'ஹஸ்தம்பட்டி',
+    lat: 11.6786,
+    lng: 78.1652,
+    summary: 'Central residential neighbourhood near schools and parks.',
+  },
+  {
+    slug: 'alagapuram',
+    name: 'Alagapuram',
+    tamil: 'அழகபுரம்',
+    lat: 11.6824,
+    lng: 78.1482,
+    summary: 'Established family area with apartments and daily markets.',
+  },
+  {
+    slug: 'suramangalam',
+    name: 'Suramangalam',
+    tamil: 'சூரமங்கலம்',
+    lat: 11.6682,
+    lng: 78.1172,
+    summary: 'Well-connected junction near Salem Railway Station.',
+  },
+  {
+    slug: 'five-roads',
+    name: 'Five Roads',
+    tamil: 'ஐந்து ரோடு',
+    lat: 11.6748,
+    lng: 78.1335,
+    summary: 'Prime commercial and residential crossroads in central Salem.',
+  },
+  {
+    slug: 'ammapet',
+    name: 'Ammapet',
+    tamil: 'அம்மாபேட்டை',
+    lat: 11.6602,
+    lng: 78.1872,
+    summary: 'East Salem residential hub along the Attur highway corridor.',
+  },
+  {
+    slug: 'kondalampatti',
+    name: 'Kondalampatti',
+    tamil: 'கொண்டலாம்பட்டி',
+    lat: 11.6222,
+    lng: 78.1392,
+    summary: 'South Salem bypass junction with fast-growing plot layouts.',
+  },
+  {
+    slug: 'gugai',
+    name: 'Gugai',
+    tamil: 'குகை',
+    lat: 11.6482,
+    lng: 78.1512,
+    summary: 'Established town neighbourhood close to main city bazaars.',
+  },
+  {
+    slug: 'kitchipalayam',
+    name: 'Kitchipalayam',
+    tamil: 'கிச்சிப்பாளையம்',
+    lat: 11.6512,
+    lng: 78.1632,
+    summary: 'Central-south residential pocket near Gugai and Salem town.',
+  },
   {
     slug: 'seelanaickenpatti',
     name: 'Seelanaickenpatti',
     tamil: 'சீலநாயக்கன்பட்டி',
+    lat: 11.6212,
+    lng: 78.1612,
+    summary: 'NH-44 bypass hub popular for DTCP-approved residential plots.',
   },
   {
     slug: 'ayothiyapattinam',
     name: 'Ayothiyapattinam',
     tamil: 'அயோத்தியாப்பட்டினம்',
+    lat: 11.6712,
+    lng: 78.2292,
+    summary: 'Calm eastern stretch along NH-79 with plots and farm land.',
   },
-  {slug: 'omalur', name: 'Omalur', tamil: 'ஓமலூர்'},
-  {slug: 'attur', name: 'Attur', tamil: 'ஆத்தூர்'},
-  {slug: 'veerapandi', name: 'Veerapandi', tamil: 'வீரபாண்டி'},
+  {
+    slug: 'omalur',
+    name: 'Omalur',
+    tamil: 'ஓமலூர்',
+    lat: 11.7412,
+    lng: 78.0462,
+    summary: 'Growth corridor close to Salem Airport and NH highways.',
+  },
+  {
+    slug: 'attur',
+    name: 'Attur',
+    tamil: 'ஆத்தூர்',
+    lat: 11.5962,
+    lng: 78.6002,
+    summary: 'Eastern agricultural belt with farm land and town layouts.',
+  },
+  {
+    slug: 'veerapandi',
+    name: 'Veerapandi',
+    tamil: 'வீரபாண்டி',
+    lat: 11.5762,
+    lng: 78.0742,
+    summary: 'Peaceful southern corridor known for plots and farm estates.',
+  },
   {
     slug: 'yercaud-foothills',
     name: 'Yercaud foothills',
     tamil: 'ஏற்காடு அடிவாரம்',
+    lat: 11.7162,
+    lng: 78.1982,
+    summary: 'Breezy hill-view zone near Gorimedu and Yercaud ghat road.',
   },
-  {slug: 'mettur', name: 'Mettur', tamil: 'மேட்டூர்'},
+  {
+    slug: 'mettur',
+    name: 'Mettur',
+    tamil: 'மேட்டூர்',
+    lat: 11.7872,
+    lng: 77.8012,
+    summary: 'Cauvery riverside town with spacious residential plots.',
+  },
 ];
 
 export const TYPE_LABELS: Record<PropertyType, string> = {
@@ -105,6 +210,9 @@ export function getLocalityMeta(slug: string): LocalityMeta {
       slug,
       name: slug.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()),
       tamil: '',
+      lat: 11.6643,
+      lng: 78.146,
+      summary: 'Verified neighbourhood in Salem district.',
     }
   );
 }
@@ -128,10 +236,14 @@ export function formatCompactRupees(amount: number): string {
 export function formatPrice(
   price: number | null,
   purpose: PropertyPurpose,
+  priceType: PriceType = 'total',
 ): string {
   if (price == null) return 'Price on request';
   if (purpose === 'rent') {
     return `${formatIndianCurrency(price)} / month`;
+  }
+  if (priceType === 'per_sqft') {
+    return `${formatIndianCurrency(price)} / sq ft`;
   }
   return formatCompactRupees(price);
 }
@@ -140,6 +252,7 @@ export function formatUnitRate(property: PropertyItem): string | null {
   if (
     property.price == null ||
     property.purpose === 'rent' ||
+    property.priceType === 'per_sqft' ||
     property.area <= 0 ||
     (property.areaMax != null && property.areaMax > property.area)
   ) {
@@ -186,7 +299,11 @@ export function buildWhatsappListingUrl(
   whatsappNumber = COMPANY.whatsapp,
 ): string {
   const loc = getLocalityMeta(property.locality).name;
-  const priceLabel = formatPrice(property.price, property.purpose);
+  const priceLabel = formatPrice(
+    property.price,
+    property.purpose,
+    property.priceType,
+  );
   const message = `Hi 45 Properties, I'm interested in ${property.id}: ${property.title} (${loc}, ${priceLabel}). Please share more details.`;
   return `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`;
 }
@@ -228,7 +345,12 @@ export function filterProperties(
 
     if (budget) {
       if (item.purpose !== 'sale' || item.price == null) return false;
-      const p = item.price;
+      const areaInSqFt =
+        item.areaUnit === 'acres' ? item.area * 43560 : item.area;
+      const p =
+        item.priceType === 'per_sqft'
+          ? item.price * (areaInSqFt > 0 ? areaInSqFt : 1)
+          : item.price;
       if (budget === 'u25' && !(p < 2500000)) return false;
       if (budget === '25-50' && !(p >= 2500000 && p <= 5000000)) return false;
       if (budget === '50-75' && !(p > 5000000 && p <= 7500000)) return false;
@@ -265,6 +387,66 @@ export function filterProperties(
   });
 }
 
+export interface LocalitySummary {
+  meta: LocalityMeta;
+  count: number;
+  typeSummary: string;
+  priceHighlight: string | null;
+}
+
+export function getLocalityListingSummary(
+  items: PropertyItem[],
+  localitySlug: string,
+): LocalitySummary {
+  const meta = getLocalityMeta(localitySlug);
+  const matching = items.filter((item) => item.locality === localitySlug);
+  const types = Array.from(
+    new Set(matching.map((item) => TYPE_LABELS[item.type])),
+  );
+  const typeSummary = types.slice(0, 3).join(', ');
+
+  let priceHighlight: string | null = null;
+  const perSqFtListings = matching.filter(
+    (item) =>
+      item.purpose === 'sale' &&
+      item.price != null &&
+      item.priceType === 'per_sqft',
+  );
+  if (perSqFtListings.length > 0) {
+    const minSqFtRate = Math.min(
+      ...perSqFtListings.map((item) => item.price as number),
+    );
+    priceHighlight = `From ${formatIndianCurrency(minSqFtRate)} / sq ft`;
+  } else {
+    const pricedSales = matching.filter(
+      (item) => item.purpose === 'sale' && item.price != null,
+    );
+    if (pricedSales.length > 0) {
+      const minSale = Math.min(
+        ...pricedSales.map((item) => item.price as number),
+      );
+      priceHighlight = `From ${formatCompactRupees(minSale)}`;
+    } else {
+      const pricedRentals = matching.filter(
+        (item) => item.purpose === 'rent' && item.price != null,
+      );
+      if (pricedRentals.length > 0) {
+        const minRent = Math.min(
+          ...pricedRentals.map((item) => item.price as number),
+        );
+        priceHighlight = `Rent from ${formatIndianCurrency(minRent)} / mo`;
+      }
+    }
+  }
+
+  return {
+    meta,
+    count: matching.length,
+    typeSummary,
+    priceHighlight,
+  };
+}
+
 export interface PlotRateRow {
   locality: string;
   name: string;
@@ -276,9 +458,16 @@ export interface PlotRateRow {
 export function computePlotRates(items: PropertyItem[]): PlotRateRow[] {
   const groups = new Map<string, {totalPerCent: number; count: number}>();
   for (const item of items) {
-    if (item.type !== 'plot' || item.price == null || item.area <= 0) continue;
-    const cents = item.area / 435.6;
-    const perCent = item.price / cents;
+    if (item.type !== 'plot' || item.price == null || item.price <= 0) continue;
+    let perCent = 0;
+    if (item.priceType === 'per_sqft') {
+      perCent = item.price * 435.6;
+    } else {
+      const areaInSqFt =
+        item.areaUnit === 'acres' ? item.area * 43560 : item.area;
+      if (areaInSqFt <= 0) continue;
+      perCent = item.price / (areaInSqFt / 435.6);
+    }
     const existing = groups.get(item.locality) ?? {totalPerCent: 0, count: 0};
     existing.totalPerCent += perCent;
     existing.count += 1;
@@ -386,9 +575,10 @@ export function parseLatLngFromMapsUrl(
   }
 
   const patterns = [
-    /@(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/,
-    /[?&](?:q|ll|query)=(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/,
     /!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/,
+    /[?&](?:q|ll|query|center|destination|viewpoint)=(-?\d+(?:\.\d+)?)(?:,|%2C)\s*(-?\d+(?:\.\d+)?)/i,
+    /@(-?\d+(?:\.\d+)?)(?:,|%2C)\s*(-?\d+(?:\.\d+)?)/i,
+    /\/maps\/(?:search|place)\/(-?\d+(?:\.\d+)?)(?:,|%2C)\s*(-?\d+(?:\.\d+)?)/i,
   ];
 
   for (const regex of patterns) {

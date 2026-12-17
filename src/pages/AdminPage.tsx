@@ -45,12 +45,15 @@ import {
   TYPE_LABELS,
   buildWhatsappGeneralUrl,
   formatArea,
+  formatCompactRupees,
+  formatIndianCurrency,
   formatPrice,
   getLocalityMeta,
   getPropertyGallery,
   handlePropertyImageError,
   resolveMediaUrl,
   type AreaUnit,
+  type PriceType,
   type PropertyPurpose,
   type PropertyType,
 } from '../lib/properties';
@@ -68,6 +71,7 @@ const EMPTY_PROPERTY_FORM: PropertyFormInput = {
   type: 'house',
   purpose: 'sale',
   price: 4500000,
+  priceType: 'total',
   area: 1200,
   areaMax: undefined,
   areaUnit: 'sq ft',
@@ -270,6 +274,7 @@ export function AdminPage() {
       type: prop.type,
       purpose: prop.purpose,
       price: prop.price,
+      priceType: prop.priceType ?? 'total',
       area: prop.area,
       areaMax: prop.areaMax,
       areaUnit: prop.areaUnit,
@@ -499,6 +504,11 @@ export function AdminPage() {
         ...editingProperty,
         areaMax: cleanAreaMax,
         price: priceOnRequest ? null : Number(editingProperty.price ?? 0),
+        priceType:
+          editingProperty.purpose !== 'rent' &&
+          editingProperty.priceType === 'per_sqft'
+            ? 'per_sqft'
+            : 'total',
         slug:
           editingProperty.slug.trim() ||
           slugifyTitle(editingProperty.title, editingProperty.id),
@@ -1054,7 +1064,13 @@ export function AdminPage() {
                         </span>
                       </td>
                       <td className="px-4 py-4 font-semibold text-forest tabular-nums">
-                        <div>{formatPrice(prop.price, prop.purpose)}</div>
+                        <div>
+                          {formatPrice(
+                            prop.price,
+                            prop.purpose,
+                            prop.priceType,
+                          )}
+                        </div>
                         <div className="mt-0.5 text-xs font-normal text-muted-foreground">
                           {formatArea(prop.area, prop.areaUnit, prop.areaMax)}
                         </div>
@@ -1769,13 +1785,19 @@ export function AdminPage() {
                 Purpose
                 <select
                   value={editingProperty.purpose}
-                  onChange={(e) =>
+                  onChange={(e) => {
+                    const nextPurpose = e.target.value as PropertyPurpose;
                     setEditingProperty((p) =>
                       p
-                        ? {...p, purpose: e.target.value as PropertyPurpose}
+                        ? {
+                            ...p,
+                            purpose: nextPurpose,
+                            priceType:
+                              nextPurpose === 'rent' ? 'total' : p.priceType,
+                          }
                         : p,
-                    )
-                  }
+                    );
+                  }}
                   className="mt-1 h-11 w-full rounded-xl border border-input bg-card px-3 text-sm"
                 >
                   <option value="sale">For sale</option>
@@ -1795,6 +1817,10 @@ export function AdminPage() {
                             ...p,
                             type: nextType,
                             areaMax: nextType === 'plot' ? p.areaMax : undefined,
+                            priceType:
+                              isCreatingNew && nextType === 'plot'
+                                ? 'per_sqft'
+                                : p.priceType,
                           }
                         : p,
                     );
@@ -1845,33 +1871,97 @@ export function AdminPage() {
                 />
               </label>
 
-              <div>
-                <div className="flex items-center justify-between">
+              <div className="sm:col-span-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <label htmlFor="prop-price" className="text-sm font-medium">
-                    Price (INR)
+                    {editingProperty.purpose === 'rent'
+                      ? 'Monthly rent (INR)'
+                      : (editingProperty.priceType ?? 'total') === 'per_sqft'
+                        ? 'Price per sq ft (INR)'
+                        : 'Total price (INR)'}
                   </label>
-                  <label className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-                    <input
-                      type="checkbox"
-                      checked={priceOnRequest}
-                      onChange={(e) => setPriceOnRequest(e.target.checked)}
-                    />
-                    Price on request
-                  </label>
+                  <div className="flex flex-wrap items-center gap-3">
+                    {editingProperty.purpose !== 'rent' && (
+                      <div
+                        role="group"
+                        aria-label="Price mode"
+                        className="inline-flex rounded-full bg-sage p-0.5 ring-1 ring-border"
+                      >
+                        {(
+                          [
+                            {id: 'per_sqft', label: 'Per sq ft'},
+                            {id: 'total', label: 'Total price'},
+                          ] as const
+                        ).map((mode) => {
+                          const active =
+                            (editingProperty.priceType ?? 'total') === mode.id;
+                          return (
+                            <button
+                              key={mode.id}
+                              type="button"
+                              aria-pressed={active}
+                              onClick={() =>
+                                setEditingProperty((p) =>
+                                  p ? {...p, priceType: mode.id as PriceType} : p,
+                                )
+                              }
+                              className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
+                                active
+                                  ? 'bg-forest text-cream'
+                                  : 'text-forest/75 hover:text-forest'
+                              }`}
+                            >
+                              {mode.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                    <label className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                      <input
+                        type="checkbox"
+                        checked={priceOnRequest}
+                        onChange={(e) => setPriceOnRequest(e.target.checked)}
+                      />
+                      Price on request
+                    </label>
+                  </div>
                 </div>
                 <input
                   id="prop-price"
                   type="number"
                   min={0}
                   disabled={priceOnRequest}
+                  placeholder={
+                    (editingProperty.priceType ?? 'total') === 'per_sqft'
+                      ? 'e.g. 1800'
+                      : 'e.g. 4500000'
+                  }
                   value={priceOnRequest ? '' : (editingProperty.price ?? 0)}
                   onChange={(e) =>
                     setEditingProperty((p) =>
                       p ? {...p, price: Number(e.target.value)} : p,
                     )
                   }
-                  className="mt-1 h-11 w-full rounded-xl border border-input bg-card px-3.5 text-sm disabled:opacity-50"
+                  className="mt-1.5 h-11 w-full rounded-xl border border-input bg-card px-3.5 text-sm disabled:opacity-50"
                 />
+                {!priceOnRequest && (editingProperty.price ?? 0) > 0 && (
+                  <p className="mt-1.5 text-xs text-muted-foreground">
+                    {editingProperty.purpose === 'rent'
+                      ? `Shows on site as ${formatIndianCurrency(editingProperty.price ?? 0)} / month`
+                      : (editingProperty.priceType ?? 'total') === 'per_sqft'
+                        ? `Shows on site as ${formatIndianCurrency(editingProperty.price ?? 0)} / sq ft${
+                            editingProperty.area > 0 &&
+                            editingProperty.areaUnit === 'sq ft'
+                              ? editingProperty.areaMax &&
+                                editingProperty.areaMax > editingProperty.area
+                                ? ` · Est. total ${formatCompactRupees((editingProperty.price ?? 0) * editingProperty.area)} – ${formatCompactRupees((editingProperty.price ?? 0) * editingProperty.areaMax)}`
+                                : ` · Est. total ${formatCompactRupees((editingProperty.price ?? 0) * editingProperty.area)}`
+                              : ''
+                          }`
+                        : `Shows on site as ${formatCompactRupees(editingProperty.price ?? 0)}`}
+                  </p>
+                )}
               </div>
 
               {editingProperty.type === 'plot' ? (

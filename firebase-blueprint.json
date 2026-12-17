@@ -44,7 +44,12 @@
         },
         "price": {
           "type": "number",
-          "description": "Price in INR (or monthly rent). Null if price on request."
+          "description": "Price in INR (or monthly rent, or rate per sq ft when priceType is per_sqft). Null if price on request."
+        },
+        "priceType": {
+          "type": "string",
+          "enum": ["total", "per_sqft"],
+          "description": "Whether price represents total price or rate per sq ft."
         },
         "area": {
           "type": "number"

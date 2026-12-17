@@ -31,7 +31,11 @@ export function PropertyCard({property}: {property: PropertyItem}) {
   const {user, savedIds, toggleSaveProperty, siteSettings} = useFirebase();
 
   const locality = getLocalityMeta(property.locality);
-  const priceLabel = formatPrice(property.price, property.purpose);
+  const priceLabel = formatPrice(
+    property.price,
+    property.purpose,
+    property.priceType,
+  );
   const unitRate = formatUnitRate(property);
   const detailUrl = `/property/${property.slug}`;
   const isSaved = savedIds.has(property.id);

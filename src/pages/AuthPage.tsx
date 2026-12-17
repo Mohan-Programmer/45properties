@@ -380,7 +380,7 @@ export function AuthPage({variant = 'user'}: {variant?: 'user' | 'admin'}) {
                             <p className="text-xs text-muted-foreground">
                               {saved.propertyId} · {locName}
                               {live
-                                ? ` · ${formatPrice(live.price, live.purpose)}`
+                                ? ` · ${formatPrice(live.price, live.purpose, live.priceType)}`
                                 : ''}
                             </p>
                           </div>

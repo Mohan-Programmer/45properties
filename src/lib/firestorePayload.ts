@@ -1,6 +1,7 @@
 import {
   COMPANY,
   type AreaUnit,
+  type PriceType,
   type PropertyItem,
   type PropertyPurpose,
   type PropertyType,
@@ -136,6 +137,7 @@ export interface PropertyFormInput {
   type: PropertyType;
   purpose: PropertyPurpose;
   price: number | null;
+  priceType?: PriceType;
   area: number;
   areaMax?: number | null;
   areaUnit: AreaUnit;
@@ -166,6 +168,7 @@ export function buildPropertyDocPayload(
   type: PropertyType;
   purpose: PropertyPurpose;
   price: number | null;
+  priceType: PriceType;
   area: number;
   areaMax: number | null;
   areaUnit: AreaUnit;
@@ -318,6 +321,10 @@ export function buildPropertyDocPayload(
     type: input.type,
     purpose: input.purpose,
     price: input.price,
+    priceType:
+      input.purpose !== 'rent' && input.priceType === 'per_sqft'
+        ? 'per_sqft'
+        : 'total',
     area: Number(input.area),
     areaMax: hasAreaMax ? Number(rawAreaMax) : null,
     areaUnit: input.areaUnit,
@@ -454,6 +461,8 @@ export function mapRemoteDocToManagedProperty(
   const rawPrice = docData.price;
   const price =
     typeof rawPrice === 'number' && !Number.isNaN(rawPrice) ? rawPrice : null;
+  const priceType: PriceType =
+    docData.priceType === 'per_sqft' ? 'per_sqft' : 'total';
 
   const galleryImages = Array.isArray(docData.galleryImages)
     ? (docData.galleryImages as unknown[])
@@ -483,6 +492,7 @@ export function mapRemoteDocToManagedProperty(
     type: (docData.type as PropertyType) || 'house',
     purpose: (docData.purpose as PropertyPurpose) || 'sale',
     price,
+    priceType,
     area,
     areaMax,
     areaUnit: (docData.areaUnit as AreaUnit) || 'sq ft',
